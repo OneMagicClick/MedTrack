@@ -1,0 +1,3609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MedTrack" />
+  <meta id="themeColorMeta" name="theme-color" content="#E8EFEA" />
+  <link id="appFavicon" rel="icon" type="image/svg+xml" href="" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+  <title>MedTrack — Medicine &amp; Refill</title>
+
+  <!-- Google Font: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- jsPDF for clean A4 PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" referrerpolicy="no-referrer"></script>
+
+  <style>
+    :root {
+      --blinkit-green: #0C831F;
+      --blinkit-green-dark: #096617;
+      --blinkit-green-light: #16A34A;
+      --blinkit-yellow: #F8CB46;
+      --bg-canvas: #E8EFEA;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+      background-color: var(--bg-canvas);
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      color: #0F172A;
+      background-color: #E8EFEA;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+
+    /* GPU-friendly fixed ambient background (prevents iOS Safari scroll jank) */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(900px 520px at 0% -10%, rgba(12, 131, 31, 0.09), transparent 58%),
+        radial-gradient(700px 460px at 100% 0%, rgba(248, 203, 70, 0.13), transparent 55%),
+        linear-gradient(180deg, #E5EDE7 0%, #EEF3EF 45%, #E7EEE9 100%);
+    }
+
+    body.modal-open {
+      overflow: hidden;
+    }
+
+    button, a, select, input, summary {
+      touch-action: manipulation;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .safe-top {
+      padding-top: max(12px, env(safe-area-inset-top));
+    }
+
+    .safe-bottom {
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Clean Frosted Glass Surfaces & Natural Subtle Shadows */
+    .glass-header {
+      background: rgba(247, 250, 248, 0.88);
+      backdrop-filter: blur(20px) saturate(170%);
+      -webkit-backdrop-filter: blur(20px) saturate(170%);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    .glass-sticky-bar {
+      background: rgba(226, 235, 229, 0.92);
+      backdrop-filter: blur(20px) saturate(175%);
+      -webkit-backdrop-filter: blur(20px) saturate(175%);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .glass-icon-btn {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F8FAF9 100%);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.06),
+        0 3px 8px -2px rgba(15, 23, 42, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease, background 0.12s ease;
+    }
+    .glass-icon-btn:active {
+      transform: scale(0.95);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    /* Unified Premium Top Header Action Dock */
+    .header-dock {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(244, 248, 245, 0.92) 100%);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.05),
+        0 4px 12px -4px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    }
+
+    .header-dock-btn {
+      transition: background-color 0.14s ease, color 0.14s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .header-dock-btn:hover {
+      background-color: rgba(12, 131, 31, 0.07);
+    }
+    .header-dock-btn:active {
+      transform: scale(0.92);
+      background-color: rgba(12, 131, 31, 0.12);
+    }
+
+    .header-dock-sep {
+      background: linear-gradient(180deg, transparent 0%, rgba(15, 23, 42, 0.10) 50%, transparent 100%);
+    }
+
+    .glossy-green {
+      background: linear-gradient(180deg, #16A34A 0%, #0C831F 100%);
+      border: 1px solid rgba(7, 94, 21, 0.25);
+      box-shadow:
+        0 2px 6px rgba(12, 131, 31, 0.22),
+        0 6px 14px -4px rgba(12, 131, 31, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease, filter 0.12s ease;
+    }
+    .glossy-green:active {
+      transform: scale(0.96);
+      box-shadow: 0 1px 4px rgba(12, 131, 31, 0.22);
+      filter: brightness(0.96);
+    }
+
+    .glass-pill-idle {
+      background: linear-gradient(180deg, #FFFFFF 0%, #F9FBFA 100%);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.05),
+        0 2px 6px -2px rgba(15, 23, 42, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      color: #1E293B;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.12s ease;
+    }
+    .glass-pill-idle:active {
+      transform: scale(0.96);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    .med-card {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FDFEFD 100%);
+      border: 1px solid rgba(15, 23, 42, 0.065);
+      box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.035),
+        0 4px 14px -6px rgba(15, 23, 42, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+    .med-card:hover {
+      border-color: rgba(15, 23, 42, 0.11);
+      box-shadow:
+        0 2px 4px rgba(15, 23, 42, 0.045),
+        0 8px 18px -8px rgba(15, 23, 42, 0.08);
+    }
+    .med-card:active {
+      transform: scale(0.988);
+    }
+    .med-card-selected {
+      background: linear-gradient(180deg, #F7FEF9 0%, #EEFAF1 100%);
+      border: 1.5px solid #0C831F;
+      box-shadow:
+        0 2px 6px rgba(12, 131, 31, 0.09),
+        0 8px 20px -8px rgba(12, 131, 31, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+    .med-card-selected:active {
+      transform: scale(0.988);
+    }
+
+    .icon-well-3d {
+      background: linear-gradient(180deg, #F8FAFC 0%, #F1F5F9 100%);
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .med-card:hover {
+      border-color: rgba(15, 23, 42, 0.11);
+      box-shadow:
+        0 2px 4px rgba(15, 23, 42, 0.05),
+        0 10px 20px -8px rgba(15, 23, 42, 0.09);
+    }
+    .med-card:active {
+      transform: scale(0.988);
+    }
+    .med-card-selected {
+      background: linear-gradient(180deg, #F6FEF8 0%, #EBF9EF 100%);
+      border: 1.5px solid #0C831F;
+      box-shadow:
+        0 2px 6px rgba(12, 131, 31, 0.10),
+        0 8px 18px -6px rgba(12, 131, 31, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+    .med-card-selected:active {
+      transform: scale(0.988);
+    }
+
+    .icon-well-3d {
+      background: linear-gradient(180deg, #F8FAFC 0%, #F1F5F9 100%);
+      border: 1px solid rgba(15, 23, 42, 0.07);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    .floating-cart-3d {
+      box-shadow:
+        0 10px 26px -4px rgba(15, 23, 42, 0.24),
+        0 4px 12px -2px rgba(12, 131, 31, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+      will-change: transform;
+    }
+    .floating-cart-3d:active {
+      transform: scale(0.97) !important;
+      box-shadow:
+        0 6px 14px -2px rgba(15, 23, 42, 0.22),
+        0 2px 6px rgba(12, 131, 31, 0.22) !important;
+    }
+
+    .modal-sheet {
+      background: rgba(248, 251, 249, 0.98);
+      backdrop-filter: blur(24px) saturate(170%);
+      -webkit-backdrop-filter: blur(24px) saturate(170%);
+      box-shadow: 0 -10px 32px rgba(15, 23, 42, 0.18);
+      animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: transform, opacity;
+    }
+    .modal-sheet .overflow-y-auto {
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Smooth Micro-Animations */
+    @keyframes sheetUp {
+      from { opacity: 0.7; transform: translateY(28px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes backdropFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .modal-backdrop:not(.hidden) {
+      animation: backdropFade 0.18s ease-out forwards;
+    }
+    @keyframes stepperIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .stepper-reveal {
+      animation: stepperIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes popCheck {
+      0% { transform: scale(0.5); }
+      60% { transform: scale(1.16); }
+      100% { transform: scale(1); }
+    }
+    .pop-check {
+      animation: popCheck 0.24s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+    @keyframes cartBump {
+      0% { transform: scale3d(1, 1, 1); }
+      28% { transform: scale3d(1.06, 0.95, 1); }
+      58% { transform: scale3d(0.98, 1.03, 1); }
+      82% { transform: scale3d(1.015, 0.992, 1); }
+      100% { transform: scale3d(1, 1, 1); }
+    }
+    .cart-bump {
+      animation: cartBump 0.42s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+    @keyframes cartCatchGlow {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(248, 203, 70, 0.82); }
+      40% { transform: scale(1.1); box-shadow: 0 0 0 9px rgba(248, 203, 70, 0.35); }
+      100% { transform: scale(1); box-shadow: 0 0 0 18px rgba(248, 203, 70, 0); }
+    }
+    .cart-catch-glow {
+      animation: cartCatchGlow 0.46s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .fly-med-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 95;
+      pointer-events: none;
+      width: 46px;
+      height: 46px;
+      border-radius: 9999px;
+      background: linear-gradient(160deg, #FFFFFF 0%, #EFFAF2 100%);
+      border: 2px solid rgba(12, 131, 31, 0.85);
+      box-shadow:
+        0 12px 28px -4px rgba(12, 131, 31, 0.32),
+        0 4px 10px rgba(15, 23, 42, 0.12),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      will-change: transform, opacity;
+      transform: translate3d(0, 0, 0);
+    }
+    html.dark .fly-med-ghost {
+      background: linear-gradient(160deg, #21362B 0%, #13211A 100%);
+      border-color: #22C55E;
+      box-shadow:
+        0 14px 30px -4px rgba(0, 0, 0, 0.65),
+        0 0 16px rgba(34, 197, 94, 0.25),
+        inset 0 1px 1px rgba(255, 255, 255, 0.16);
+    }
+    @keyframes floatPlusOne {
+      0% { opacity: 0; transform: translate3d(-50%, 4px, 0) scale(0.7); }
+      25% { opacity: 1; transform: translate3d(-50%, -10px, 0) scale(1.06); }
+      100% { opacity: 0; transform: translate3d(-50%, -32px, 0) scale(0.92); }
+    }
+    .fly-plus-chip {
+      position: fixed;
+      z-index: 96;
+      pointer-events: none;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #16A34A 0%, #0C831F 100%);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      box-shadow: 0 6px 14px rgba(12, 131, 31, 0.32);
+      will-change: transform, opacity;
+      animation: floatPlusOne 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes barGrow {
+      from { transform: scaleY(0); opacity: 0.4; }
+      to { transform: scaleY(1); opacity: 1; }
+    }
+    .bar-grow {
+      transform-origin: bottom center;
+      animation: barGrow 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Additional Smooth Micro-Animations (Search Drawer, Qty Pop, Pill Glow) */
+    @keyframes searchDrawerIn {
+      from { opacity: 0; transform: translateY(-8px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .search-drawer-enter {
+      animation: searchDrawerIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes qtySoftPop {
+      0% { transform: scale(0.84); opacity: 0.65; }
+      60% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .qty-soft-pop {
+      animation: qtySoftPop 0.22s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+    @keyframes pillActivePulse {
+      0% { transform: scale(0.94); }
+      65% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .pill-active-anim {
+      animation: pillActivePulse 0.24s cubic-bezier(0.22, 1.2, 0.36, 1);
+    }
+    .med-card, .med-card-selected {
+      will-change: transform;
+    }
+
+    /* Premium iOS Glass Notification Banner */
+    @keyframes toastDropIn {
+      0% { opacity: 0; transform: translateY(-24px) scale(0.94); }
+      65% { opacity: 1; transform: translateY(3px) scale(1.01); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes drawCheck {
+      from { stroke-dashoffset: 30; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.85); opacity: 0.65; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+    @keyframes toastProgress {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+    .toast-enter {
+      animation: toastDropIn 0.32s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
+    }
+    .toast-check-path {
+      stroke-dasharray: 30;
+      stroke-dashoffset: 30;
+      animation: drawCheck 0.34s 0.12s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .toast-pulse-ring {
+      animation: pulseRing 0.72s 0.08s ease-out forwards;
+    }
+    .toast-bar-anim {
+      transform-origin: left center;
+      animation: toastProgress 2.8s linear forwards;
+    }
+
+    /* =====================================================================
+       AUTOMATIC & MANUAL DARK MODE (iOS Deep Emerald-Charcoal Palette)
+    ===================================================================== */
+    html.dark {
+      color-scheme: dark;
+      background-color: #0A0F0D;
+    }
+
+    html.dark body {
+      color: #F1F5F9;
+      background-color: #0A0F0D;
+    }
+
+    html.dark body::before {
+      background:
+        radial-gradient(900px 520px at 0% -10%, rgba(22, 163, 74, 0.14), transparent 58%),
+        radial-gradient(700px 460px at 100% 0%, rgba(248, 203, 70, 0.07), transparent 55%),
+        linear-gradient(180deg, #0A0F0D 0%, #0E1512 45%, #0A0F0D 100%);
+    }
+
+    html.dark .glass-header {
+      background: rgba(14, 21, 18, 0.88);
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    html.dark .glass-sticky-bar {
+      background: rgba(16, 24, 20, 0.92);
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    html.dark .glass-icon-btn {
+      background: linear-gradient(180deg, #1B2621 0%, #151E1A 100%);
+      border-color: rgba(255, 255, 255, 0.10);
+      color: #E2E8F0;
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.35),
+        0 4px 10px -2px rgba(0, 0, 0, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    html.dark .glass-icon-btn:hover {
+      background: linear-gradient(180deg, #212F29 0%, #1A2520 100%);
+      color: #FFFFFF;
+    }
+
+    html.dark .header-dock {
+      background: linear-gradient(180deg, rgba(27, 38, 33, 0.96) 0%, rgba(20, 29, 25, 0.94) 100%);
+      border-color: rgba(255, 255, 255, 0.10);
+      box-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    html.dark .header-dock-btn:hover {
+      background-color: rgba(74, 222, 128, 0.12);
+    }
+    html.dark .header-dock-btn:active {
+      background-color: rgba(74, 222, 128, 0.18);
+    }
+    html.dark .header-dock-sep {
+      background: linear-gradient(180deg, transparent 0%, rgba(255, 255, 255, 0.12) 50%, transparent 100%);
+    }
+
+    html.dark .glass-pill-idle {
+      background: linear-gradient(180deg, #1B2621 0%, #151E1A 100%);
+      border-color: rgba(255, 255, 255, 0.10);
+      color: #E2E8F0;
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.35),
+        0 3px 8px -2px rgba(0, 0, 0, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    html.dark .med-card {
+      background: linear-gradient(180deg, #161F1B 0%, #121A17 100%);
+      border-color: rgba(255, 255, 255, 0.08);
+      box-shadow:
+        0 2px 4px rgba(0, 0, 0, 0.32),
+        0 8px 18px -6px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    html.dark .med-card:hover {
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    html.dark .med-card-selected {
+      background: linear-gradient(180deg, #102B1A 0%, #0C2214 100%);
+      border-color: #22C55E;
+      box-shadow:
+        0 2px 8px rgba(34, 197, 94, 0.18),
+        0 10px 22px -6px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(74, 222, 128, 0.14);
+    }
+
+    html.dark .icon-well-3d {
+      background: linear-gradient(180deg, #212E28 0%, #1A2520 100%);
+      border-color: rgba(255, 255, 255, 0.09);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    html.dark .modal-sheet {
+      background: rgba(16, 23, 20, 0.98);
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 -14px 38px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Dark Mode Utility Surfaces & Borders */
+    html.dark .bg-white,
+    html.dark .bg-white\/95,
+    html.dark .bg-white\/85,
+    html.dark .bg-white\/80 {
+      background-color: #16201C !important;
+    }
+    html.dark #cartThumb {
+      background-color: #F8FAFC !important;
+    }
+    html.dark .bg-slate-50,
+    html.dark .bg-slate-50\/70 {
+      background-color: #111916 !important;
+    }
+    html.dark .bg-slate-100 {
+      background-color: #1E2B25 !important;
+    }
+    html.dark .bg-slate-200,
+    html.dark .bg-slate-200\/80,
+    html.dark .bg-slate-200\/70 {
+      background-color: #25342D !important;
+    }
+    html.dark .bg-slate-300 {
+      background-color: #3A4D44 !important;
+    }
+    html.dark .border-slate-100,
+    html.dark .border-slate-200,
+    html.dark .border-slate-200\/90,
+    html.dark .border-slate-200\/80,
+    html.dark .border-slate-200\/75,
+    html.dark .border-slate-300 {
+      border-color: rgba(255, 255, 255, 0.09) !important;
+    }
+    html.dark .med-card-selected .border-white {
+      border-color: #0E2617 !important;
+    }
+
+    /* Dark Mode Typography Contrast */
+    html.dark .text-slate-900,
+    html.dark .text-slate-800 {
+      color: #F1F5F9 !important;
+    }
+    html.dark .text-slate-700,
+    html.dark .text-slate-600 {
+      color: #CBD5E1 !important;
+    }
+    html.dark .text-slate-500,
+    html.dark .text-slate-400 {
+      color: #94A3B8 !important;
+    }
+    html.dark .text-\[\#0C831F\] {
+      color: #4ADE80 !important;
+    }
+
+    /* Keep crisp dark text on yellow buttons & badges */
+    html.dark .bg-\[\#F8CB46\],
+    html.dark .bg-\[\#F8CB46\] * {
+      color: #0F172A !important;
+    }
+
+    /* Dark Mode Tinted Badges & Action Pills */
+    html.dark .bg-green-50,
+    html.dark .bg-green-50\/90,
+    html.dark .bg-green-100\/90 {
+      background-color: rgba(34, 197, 94, 0.14) !important;
+    }
+    html.dark .border-\[\#0C831F\]\/25,
+    html.dark .border-\[\#0C831F\]\/20,
+    html.dark .border-\[\#0C831F\]\/30,
+    html.dark .border-\[\#0C831F\]\/15 {
+      border-color: rgba(74, 222, 128, 0.28) !important;
+    }
+    html.dark .bg-amber-50,
+    html.dark .bg-amber-100 {
+      background-color: rgba(245, 158, 11, 0.14) !important;
+    }
+    html.dark .border-amber-200,
+    html.dark .border-amber-300 {
+      border-color: rgba(245, 158, 11, 0.32) !important;
+    }
+    html.dark .text-amber-700,
+    html.dark .text-amber-800,
+    html.dark .text-amber-900 {
+      color: #FCD34D !important;
+    }
+    html.dark .bg-red-50 {
+      background-color: rgba(239, 68, 68, 0.15) !important;
+    }
+    html.dark .border-red-200 {
+      border-color: rgba(239, 68, 68, 0.32) !important;
+    }
+    html.dark .text-red-600 {
+      color: #F87171 !important;
+    }
+
+    /* Dark Mode Inputs & Select Dropdowns */
+    html.dark input,
+    html.dark select {
+      color: #F1F5F9 !important;
+    }
+    html.dark input::placeholder {
+      color: #64748B !important;
+    }
+    html.dark option {
+      background-color: #16201C;
+      color: #F1F5F9;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="pb-32 selection:bg-green-200 selection:text-green-950">
+
+  <!-- TOP PREMIUM NOTIFICATION CONTAINER -->
+  <div id="toastContainer" class="fixed top-0 inset-x-0 z-[100] pointer-events-none flex justify-center px-4" style="padding-top: max(14px, env(safe-area-inset-top));"></div>
+
+  <!-- MAIN TOP HEADER -->
+  <header class="glass-header safe-top">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <!-- Brand Logo & Title -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 overflow-hidden"
+          style="box-shadow: 0 4px 12px rgba(12, 131, 31, 0.24), 0 1px 2px rgba(15, 23, 42, 0.10);">
+          <!-- Modern App-Store Style Tilted 3D Capsule + Medical Plus Logo -->
+          <svg id="headerBrandLogoSvg" viewBox="0 0 48 48" class="w-11 h-11" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="mtLogoBg" x1="4" y1="2" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#10B981"/>
+                <stop offset="52%" stop-color="#0C831F"/>
+                <stop offset="100%" stop-color="#064E3B"/>
+              </linearGradient>
+              <radialGradient id="mtLogoBloom" cx="12" cy="10" r="30" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="mtCapGold" x1="-12.5" y1="-6.2" x2="0" y2="6.2" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FEF08A"/>
+                <stop offset="55%" stop-color="#F8CB46"/>
+                <stop offset="100%" stop-color="#D97706"/>
+              </linearGradient>
+              <linearGradient id="mtCapWhite" x1="0" y1="-6.2" x2="12.5" y2="6.2" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFFFFF"/>
+                <stop offset="100%" stop-color="#DCE6EC"/>
+              </linearGradient>
+              <clipPath id="mtTiltedCapClip">
+                <rect x="-12.5" y="-6.2" width="25" height="12.4" rx="6.2"/>
+              </clipPath>
+            </defs>
+            <!-- Deep Emerald-Teal Squircle -->
+            <rect width="48" height="48" rx="13" fill="url(#mtLogoBg)"/>
+            <rect width="48" height="48" rx="13" fill="url(#mtLogoBloom)"/>
+            <rect x="0.9" y="0.9" width="46.2" height="46.2" rx="12.1" stroke="#FFFFFF" stroke-opacity="0.20" stroke-width="1.2"/>
+
+            <!-- Clean Top-Left Medical Plus Accent -->
+            <g transform="translate(13, 13)">
+              <rect x="-1.5" y="-3.6" width="3" height="8.4" rx="1.5" fill="#043316" fill-opacity="0.28"/>
+              <rect x="-4.2" y="-0.9" width="8.4" height="3" rx="1.5" fill="#043316" fill-opacity="0.28"/>
+              <rect x="-1.5" y="-4.2" width="3" height="8.4" rx="1.5" fill="#FFFFFF"/>
+              <rect x="-4.2" y="-1.5" width="8.4" height="3" rx="1.5" fill="#FFFFFF"/>
+            </g>
+
+            <!-- Soft Depth Shadow Under Capsule -->
+            <g transform="translate(25.5, 27.3) rotate(-45)">
+              <rect x="-12.5" y="-6.2" width="25" height="12.4" rx="6.2" fill="#032D12" fill-opacity="0.34"/>
+            </g>
+
+            <!-- Sleek 3D Dual-Tone Tilted Capsule -->
+            <g transform="translate(25.5, 25.5) rotate(-45)">
+              <g clip-path="url(#mtTiltedCapClip)">
+                <rect x="-12.5" y="-6.2" width="12.5" height="12.4" fill="url(#mtCapGold)"/>
+                <rect x="0" y="-6.2" width="12.5" height="12.4" fill="url(#mtCapWhite)"/>
+                <line x1="0" y1="-6.2" x2="0" y2="6.2" stroke="#0F172A" stroke-opacity="0.12" stroke-width="0.9"/>
+              </g>
+              <line x1="-8.2" y1="-3.1" x2="8.2" y2="-3.1" stroke="#FFFFFF" stroke-opacity="0.78" stroke-width="1.9" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+        <div class="min-w-0 flex flex-col justify-center">
+          <h1 class="text-[20px] font-extrabold tracking-[-0.03em] leading-none text-slate-900">
+            Med<span class="text-[#0C831F]">Track</span>
+          </h1>
+          <p class="text-[11px] font-semibold tracking-[0.025em] text-slate-500 mt-1 leading-none">Medicine &amp; Refill</p>
+        </div>
+      </div>
+
+      <!-- Uniform Cohesive Premium Action Bar -->
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Unified Frosted Utility Dock (Search · Bills · Settings) -->
+        <div class="header-dock h-10 px-1 rounded-[14px] flex items-center">
+          <button type="button" onclick="toggleSearchBar()" aria-label="Search medicines"
+            class="header-dock-btn w-9 h-8 rounded-[10px] flex items-center justify-center text-slate-700 hover:text-slate-950">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="6.8" fill="currentColor" fill-opacity="0.07"></circle>
+              <path d="M20 20L16 16"></path>
+            </svg>
+          </button>
+
+          <span class="header-dock-sep w-px h-5 mx-0.5 shrink-0"></span>
+
+          <button type="button" onclick="openAnalyticsModal()" aria-label="Yearly spend and bills"
+            class="header-dock-btn w-9 h-8 rounded-[10px] flex items-center justify-center text-slate-700 hover:text-[#0C831F]">
+            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="#0C831F" fill-opacity="0.08" stroke="currentColor" stroke-width="1.9"></rect>
+              <path d="M8.5 15.5V12.2" stroke="currentColor" stroke-width="2.1"></path>
+              <path d="M12 15.5V9.5" stroke="#0C831F" stroke-width="2.1"></path>
+              <path d="M15.5 15.5V7.8" stroke="#D97706" stroke-width="2.1"></path>
+            </svg>
+          </button>
+
+          <span class="header-dock-sep w-px h-5 mx-0.5 shrink-0"></span>
+
+          <button type="button" onclick="openSettingsModal('medicines')" aria-label="Settings and management"
+            class="header-dock-btn w-9 h-8 rounded-[10px] flex items-center justify-center text-slate-700 hover:text-slate-950">
+            <svg class="w-[18.5px] h-[18.5px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" fill="currentColor" fill-opacity="0.08"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Primary Add Action cleanly aligned at the end of the sequence -->
+        <button type="button" onclick="openAddMedicineModal()" aria-label="Add new medicine"
+          class="w-10 h-10 rounded-[14px] glossy-green flex items-center justify-center text-white">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Expandable Search Drawer -->
+    <div id="searchWrap" class="hidden max-w-xl mx-auto px-4 pb-3">
+      <div class="relative flex items-center">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20L16.2 16.2"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="Search medicine name, timing, or category..."
+          oninput="handleSearchInput(this.value)"
+          class="w-full pl-10 pr-10 py-2.5 rounded-2xl bg-white border border-slate-200 text-[16px] font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0C831F]/30 focus:border-[#0C831F]" />
+        <button id="clearSearchBtn" type="button" onclick="clearSearch()"
+          class="hidden absolute right-2.5 w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-bold">
+          ✕
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CLEAN UNINTERRUPTED STICKY CATEGORY PILLS BAR -->
+  <nav class="sticky top-0 z-30 glass-sticky-bar">
+    <div class="max-w-xl mx-auto px-4 py-1.5">
+      <div id="memberPills" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar py-2 pr-3"></div>
+    </div>
+  </nav>
+
+  <!-- MAIN MEDICINE LIST -->
+  <main id="medicineListWrap" class="max-w-xl mx-auto px-4 pt-3 space-y-4"></main>
+
+  <!-- FLOATING OVAL CART BAR (Hidden when 0 items selected) -->
+  <div id="floatingCartWrap" class="hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none flex justify-center px-4" style="padding-bottom: max(18px, env(safe-area-inset-bottom));">
+    <button type="button" onclick="openReviewModal()"
+      class="pointer-events-auto glossy-green floating-cart-3d rounded-full pl-2 pr-2.5 py-2 flex items-center gap-3 text-left max-w-full">
+      <div id="cartThumb" class="w-11 h-11 rounded-full bg-white border-2 border-[#F8CB46] flex items-center justify-center overflow-hidden shrink-0 shadow-[0_2px_6px_rgba(0,0,0,0.18),inset_0_1px_2px_rgba(0,0,0,0.08)]"></div>
+      <div class="pr-1.5 min-w-0 flex flex-col justify-center">
+        <div class="text-[14.5px] font-extrabold text-white leading-none tracking-[-0.015em]">View cart</div>
+        <div id="cartSubtext" class="text-[11.5px] font-semibold text-green-100/95 leading-none mt-1 tabular-nums truncate"></div>
+      </div>
+      <div class="w-9 h-9 rounded-full bg-black/15 flex items-center justify-center text-white shrink-0">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 6l6 6-6 6"></path>
+        </svg>
+      </div>
+    </button>
+  </div>
+
+  <!-- ===================== MODAL 1: REVIEW CART & SHARE ===================== -->
+  <div id="reviewModal" role="dialog" aria-modal="true" onclick="backdropClose(event, 'reviewModal')" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[4px] flex items-end sm:items-center justify-center">
+    <div class="modal-sheet w-full max-w-xl rounded-t-[28px] sm:rounded-[28px] max-h-[92dvh] flex flex-col overflow-hidden">
+      <div class="pt-2.5 pb-1 flex justify-center shrink-0">
+        <div class="w-11 h-1.5 rounded-full bg-slate-300"></div>
+      </div>
+      <div class="px-5 pt-2 pb-3.5 border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h2 class="text-[18.5px] font-extrabold tracking-[-0.02em] text-slate-900 leading-tight">Refill Cart &amp; Share</h2>
+          <p class="text-[12px] font-medium text-slate-500 mt-0.5 leading-snug">Verify quantities, share on WhatsApp, or export PDF</p>
+        </div>
+        <button type="button" onclick="closeModal('reviewModal')" class="w-9 h-9 rounded-full bg-slate-200/80 text-slate-700 flex items-center justify-center font-bold text-base shrink-0">✕</button>
+      </div>
+
+      <div id="reviewBody" class="px-5 py-4 overflow-y-auto flex-1 space-y-4"></div>
+
+      <div class="px-5 pt-3 pb-4 safe-bottom bg-white/95 border-t border-slate-200/80 shrink-0 space-y-3">
+        <div id="reviewSummaryBar" class="flex items-end justify-between gap-3"></div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <a id="whatsappSendBtn" href="#" target="_blank" rel="noopener noreferrer" onclick="handleWhatsAppClick(event)"
+            class="h-12 rounded-[14px] bg-[#25D366] hover:bg-[#20BD5A] active:scale-[0.98] transition-all text-white font-extrabold text-[15px] flex items-center justify-center gap-2 shadow-sm">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 32 32" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+              <path d="M16.04 3C8.86 3 3.04 8.82 3.04 16c0 2.29.6 4.53 1.74 6.5L3 29l6.69-1.75A12.94 12.94 0 0 0 16.04 29c7.18 0 13-5.82 13-13S23.22 3 16.04 3zm0 23.8c-1.95 0-3.87-.52-5.54-1.51l-.4-.24-3.97 1.04 1.06-3.87-.26-.41A10.76 10.76 0 0 1 5.24 16c0-5.95 4.85-10.8 10.8-10.8 5.95 0 10.8 4.85 10.8 10.8 0 5.95-4.85 10.8-10.8 10.8zm5.92-8.09c-.32-.16-1.92-.95-2.22-1.06-.3-.11-.52-.16-.73.16-.22.32-.84 1.06-1.03 1.27-.19.22-.38.24-.7.08-.32-.16-1.37-.5-2.6-1.6-.96-.86-1.61-1.92-1.8-2.24-.19-.32-.02-.5.14-.66.15-.15.32-.38.49-.57.16-.19.22-.32.32-.54.11-.22.05-.41-.03-.57-.08-.16-.73-1.76-1-2.41-.26-.63-.53-.55-.73-.56h-.62c-.22 0-.57.08-.86.41-.3.32-1.14 1.11-1.14 2.71s1.16 3.14 1.33 3.36c.16.22 2.29 3.49 5.54 4.9.77.33 1.38.53 1.85.68.78.25 1.49.21 2.05.13.63-.09 1.92-.78 2.19-1.54.27-.76.27-1.41.19-1.54-.08-.14-.3-.22-.62-.38z"/>
+            </svg>
+            <span>WhatsApp</span>
+          </a>
+
+          <button type="button" onclick="exportOrderPDF()"
+            class="h-12 rounded-[14px] bg-[#F8CB46] hover:bg-[#F3C12E] active:scale-[0.98] transition-all text-slate-950 font-extrabold text-[15px] flex items-center justify-center gap-2 shadow-sm">
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <path d="M12 18v-6"></path>
+              <path d="M9 15l3 3 3-3"></path>
+            </svg>
+            <span>Download PDF</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="copyOrderList()"
+            class="h-11 rounded-[14px] bg-slate-100 border border-slate-200/80 hover:bg-slate-200/70 active:scale-[0.98] transition-all text-slate-800 font-bold text-[13.5px] flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copy List</span>
+          </button>
+
+          <button type="button" onclick="savePurchaseToHistory()"
+            class="h-11 rounded-[14px] bg-green-50 border border-[#0C831F]/25 hover:bg-green-100 active:scale-[0.98] transition-all text-[#0C831F] font-bold text-[13.5px] flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 6L9 17l-5-5"></path>
+            </svg>
+            <span>Purchased &amp; Save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL 2: ADD / EDIT MEDICINE ===================== -->
+  <div id="medFormModal" role="dialog" aria-modal="true" onclick="backdropClose(event, 'medFormModal')" class="modal-backdrop hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-[4px] flex items-end sm:items-center justify-center">
+    <div class="modal-sheet w-full max-w-xl rounded-t-[28px] sm:rounded-[28px] max-h-[92dvh] flex flex-col overflow-hidden">
+      <div class="pt-2.5 pb-1 flex justify-center shrink-0">
+        <div class="w-11 h-1.5 rounded-full bg-slate-300"></div>
+      </div>
+      <div class="px-5 pt-2 pb-3 border-b border-slate-200/80 flex items-center justify-between shrink-0">
+        <h2 id="medFormTitle" class="text-[19px] font-extrabold text-slate-900">Add Medicine</h2>
+        <button type="button" onclick="closeModal('medFormModal')" class="w-9 h-9 rounded-full bg-slate-200/80 text-slate-700 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <form id="medForm" onsubmit="saveMedicineForm(event)" class="px-5 py-4 overflow-y-auto flex-1 space-y-4">
+        <input type="hidden" id="fMedId" />
+
+        <div id="dupWarningBox" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-3">
+          <div class="text-[13px] font-semibold text-amber-900 leading-snug">
+            This medicine already exists in this category.
+          </div>
+          <button id="dupEditBtn" type="button" class="shrink-0 px-3 py-1.5 rounded-xl bg-amber-500 text-white text-[12px] font-bold">Edit Existing</button>
+        </div>
+
+        <div>
+          <label for="fMedName" class="block text-[13px] font-bold text-slate-700 mb-1.5">Medicine Name *</label>
+          <input id="fMedName" type="text" required placeholder="e.g., Cap Pan-D (40mg/30mg)"
+            oninput="checkDuplicateWarning()"
+            class="w-full px-3.5 py-3 rounded-2xl bg-white border border-slate-200 text-[16px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0C831F]/30 focus:border-[#0C831F]" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="fMedMember" class="block text-[13px] font-bold text-slate-700 mb-1.5">Category *</label>
+            <select id="fMedMember" onchange="checkDuplicateWarning()"
+              class="w-full px-3.5 py-3 rounded-2xl bg-white border border-slate-200 text-[16px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0C831F]/30 focus:border-[#0C831F]">
+            </select>
+          </div>
+          <div>
+            <label for="fMedUnit" class="block text-[13px] font-bold text-slate-700 mb-1.5">Pack Unit</label>
+            <select id="fMedUnit"
+              class="w-full px-3.5 py-3 rounded-2xl bg-white border border-slate-200 text-[16px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0C831F]/30 focus:border-[#0C831F]">
+              <option value="strip">Strip</option>
+              <option value="sachet">Sachet</option>
+              <option value="bottle">Bottle</option>
+              <option value="tube">Tube</option>
+              <option value="box">Box</option>
+              <option value="vial">Vial</option>
+              <option value="pcs">Pcs</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="fMedMrp" class="block text-[13px] font-bold text-slate-700 mb-1.5">MRP (₹) <span class="text-slate-400 font-medium">Optional</span></label>
+            <input id="fMedMrp" type="number" step="0.01" min="0" placeholder="Leave blank if unknown"
+              class="w-full px-3.5 py-3 rounded-2xl bg-white border border-slate-200 text-[16px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0C831F]/30 focus:border-[#0C831F]" />
+          </div>
+          <div>
+            <label for="fMedQty" class="block text-[13px] font-bold text-slate-700 mb-1.5">Default Qty</label>
+            <input id="fMedQty" type="number" min="1" max="30" value="1"
+              class="w-full px-3.5 py-3 rounded-2xl bg-white border border-slate-200 text-[16px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0C831F]/30 focus:border-[#0C831F]" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="fMedSlot" class="block text-[13px] font-bold text-slate-700 mb-1.5">Time of Day</label>
+            <select id="fMedSlot"
+              class="w-full px-3.5 py-3 rounded-2xl bg-white border border-slate-200 text-[16px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0C831F]/30 focus:border-[#0C831F]">
+              <option value="Morning">Morning</option>
+              <option value="Afternoon">Afternoon</option>
+              <option value="Night">Night</option>
+              <option value="Morning & Night">Morning &amp; Night</option>
+              <option value="Weekly">Weekly</option>
+              <option value="SOS">SOS / As Needed</option>
+            </select>
+          </div>
+          <div>
+            <label for="fMedNote" class="block text-[13px] font-bold text-slate-700 mb-1.5">Dosage Note</label>
+            <input id="fMedNote" type="text" placeholder="e.g., After food"
+              class="w-full px-3.5 py-3 rounded-2xl bg-white border border-slate-200 text-[16px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0C831F]/30 focus:border-[#0C831F]" />
+          </div>
+        </div>
+
+        <!-- 108 Pre-made Icons + Photo Upload -->
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div id="formIconPreview" class="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0"></div>
+              <div>
+                <div class="text-[14px] font-extrabold text-slate-900">Medicine Appearance</div>
+                <div class="text-[12px] font-medium text-slate-500">Pick from 108 icons or upload photo</div>
+              </div>
+            </div>
+            <label class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-[12.5px] font-bold cursor-pointer shrink-0">
+              📷 Photo
+              <input id="fMedPhotoInput" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+            </label>
+          </div>
+
+          <div id="iconCatTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <div id="iconPickerGrid" class="grid grid-cols-6 gap-2 max-h-44 overflow-y-auto p-1"></div>
+        </div>
+
+        <div class="pt-1 pb-2 safe-bottom flex items-center gap-2.5">
+          <button id="deleteMedBtn" type="button" onclick="confirmDeleteCurrentMed()"
+            class="hidden px-4 h-12 rounded-[14px] bg-red-50 border border-red-200 text-red-600 font-bold text-[14px]">
+            Delete
+          </button>
+          <button type="submit"
+            class="flex-1 h-12 rounded-[14px] glossy-green text-white font-extrabold text-[15.5px]">
+            Save Medicine
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL 3: YEARLY EXPENSE & ANALYTICS ===================== -->
+  <div id="analyticsModal" role="dialog" aria-modal="true" onclick="backdropClose(event, 'analyticsModal')" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[4px] flex items-end sm:items-center justify-center">
+    <div class="modal-sheet w-full max-w-xl rounded-t-[28px] sm:rounded-[28px] max-h-[92dvh] flex flex-col overflow-hidden">
+      <div class="pt-2.5 pb-1 flex justify-center shrink-0">
+        <div class="w-11 h-1.5 rounded-full bg-slate-300"></div>
+      </div>
+      <div class="px-5 pt-2 pb-3 border-b border-slate-200/80 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#16A34A] to-[#065F46] flex items-center justify-center shrink-0 shadow-[0_4px_12px_rgba(12,131,31,0.28)]">
+            <svg class="w-6 h-6" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="5.5" y="13.5" width="3.4" height="8.5" rx="1.7" fill="#FFFFFF" fill-opacity="0.72"/>
+              <rect x="11.3" y="9.8" width="3.4" height="12.2" rx="1.7" fill="#FFFFFF" fill-opacity="0.92"/>
+              <rect x="17.1" y="6" width="3.4" height="16" rx="1.7" fill="#F8CB46"/>
+              <circle cx="21.5" cy="8.5" r="2.6" fill="#FEF08A"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-[18.5px] font-extrabold text-slate-900 leading-tight">Yearly Expense &amp; Bills</h2>
+            <p class="text-[12px] font-medium text-slate-500 mt-0.5">Last 12 months spending &amp; purchase log</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('analyticsModal')" class="w-9 h-9 rounded-full bg-slate-200/80 text-slate-700 flex items-center justify-center font-bold shrink-0">✕</button>
+      </div>
+      <div id="analyticsBody" class="px-5 py-4 pb-8 safe-bottom overflow-y-auto flex-1 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL 4: SETTINGS & MANAGEMENT ===================== -->
+  <div id="settingsModal" role="dialog" aria-modal="true" onclick="backdropClose(event, 'settingsModal')" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[4px] flex items-end sm:items-center justify-center">
+    <div class="modal-sheet w-full max-w-xl rounded-t-[28px] sm:rounded-[28px] max-h-[92dvh] flex flex-col overflow-hidden">
+      <div class="pt-2.5 pb-1 flex justify-center shrink-0">
+        <div class="w-11 h-1.5 rounded-full bg-slate-300"></div>
+      </div>
+      <div class="px-5 pt-2 pb-3 border-b border-slate-200/80 flex items-center justify-between shrink-0">
+        <h2 class="text-[19px] font-extrabold text-slate-900">Settings &amp; Management</h2>
+        <button type="button" onclick="closeModal('settingsModal')" class="w-9 h-9 rounded-full bg-slate-200/80 text-slate-700 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="px-5 pt-3 pb-2 shrink-0">
+        <div class="grid grid-cols-3 gap-2 p-1 rounded-2xl bg-slate-200/70">
+          <button id="tabBtnMedicines" type="button" onclick="switchSettingsTab('medicines')" class="py-2 rounded-xl text-[13px] font-bold transition-all">Medicines</button>
+          <button id="tabBtnFamily" type="button" onclick="switchSettingsTab('family')" class="py-2 rounded-xl text-[13px] font-bold transition-all">Categories</button>
+          <button id="tabBtnPrefs" type="button" onclick="switchSettingsTab('prefs')" class="py-2 rounded-xl text-[13px] font-bold transition-all">Preferences</button>
+        </div>
+      </div>
+
+      <div id="settingsBody" class="px-5 py-3 pb-8 safe-bottom overflow-y-auto flex-1 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL 5: CUSTOM CONFIRM DIALOG ===================== -->
+  <div id="confirmModal" role="dialog" aria-modal="true" onclick="backdropClose(event, 'confirmModal')" class="modal-backdrop hidden fixed inset-0 z-[70] bg-slate-900/55 backdrop-blur-[4px] flex items-center justify-center p-5">
+    <div class="w-full max-w-sm rounded-[26px] bg-white p-5 shadow-2xl border border-slate-100 space-y-4">
+      <div>
+        <h3 id="confirmTitle" class="text-[18px] font-extrabold text-slate-900">Confirm Action</h3>
+        <p id="confirmMessage" class="text-[14px] font-medium text-slate-600 mt-1.5 leading-relaxed"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeModal('confirmModal')" class="h-11 rounded-2xl bg-slate-100 text-slate-800 font-bold text-[14px]">Cancel</button>
+        <button id="confirmOkBtn" type="button" class="h-11 rounded-2xl bg-red-600 text-white font-bold text-[14px]">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. STORAGE & DEFAULT DATA (Preserves user data + legacy migration)
+    ========================================================================= */
+    const STORAGE_KEY = 'medtrack_data_v1';
+
+    const DEFAULT_DATA = {
+      defaultDiscount: 20,
+      theme: 'system',
+      members: [
+        { id: 'm_grandmother', name: 'Grandmother' },
+        { id: 'm_father', name: 'Father' },
+        { id: 'm_mother', name: 'Mother' },
+        { id: 'm_general', name: 'General' }
+      ],
+      medicines: [
+        { id: 'med_1', memberId: 'm_grandmother', name: 'Cap Pan-D (40mg/30mg)', mrp: 261.90, unit: 'strip', qty: 1, slot: 'Morning', note: 'Before food', iconId: 'cap_0', photo: '', selected: false, customPaid: '' },
+        { id: 'med_2', memberId: 'm_grandmother', name: 'Tab CTD-T AM 6.25/40/5', mrp: 170.40, unit: 'strip', qty: 1, slot: 'Morning', note: 'After food', iconId: 'tab_6', photo: '', selected: false, customPaid: '' },
+        { id: 'med_3', memberId: 'm_grandmother', name: 'Tab Medrol 4mg', mrp: 59.30, unit: 'strip', qty: 1, slot: 'Morning', note: 'After food', iconId: 'tab_12', photo: '', selected: false, customPaid: '' },
+        { id: 'med_4', memberId: 'm_grandmother', name: 'Cap Gemitrol', mrp: 420.35, unit: 'strip', qty: 1, slot: 'Night', note: 'After food', iconId: 'soft_2', photo: '', selected: false, customPaid: '' },
+        { id: 'med_5', memberId: 'm_grandmother', name: 'Tab HCQS 200mg', mrp: 101.90, unit: 'strip', qty: 1, slot: 'Night', note: 'After food', iconId: 'tab_0', photo: '', selected: false, customPaid: '' },
+        { id: 'med_6', memberId: 'm_grandmother', name: 'Tab Livogen Z', mrp: 108.92, unit: 'strip', qty: 1, slot: 'Afternoon', note: 'After food', iconId: 'tab_31', photo: '', selected: false, customPaid: '' },
+        { id: 'med_7', memberId: 'm_grandmother', name: 'Tab Folvite 5mg', mrp: '', unit: 'strip', qty: 1, slot: 'Afternoon', note: 'After food', iconId: 'tab_3', photo: '', selected: false, customPaid: '' },
+        { id: 'med_8', memberId: 'm_grandmother', name: 'Tab Folitrax 15mg', mrp: '', unit: 'strip', qty: 1, slot: 'Weekly', note: 'Once a week', iconId: 'tab_4', photo: '', selected: false, customPaid: '' },
+        { id: 'med_9', memberId: 'm_grandmother', name: 'Tab Rosuvas F 10', mrp: 284.50, unit: 'strip', qty: 1, slot: 'Night', note: 'After food', iconId: 'tab_14', photo: '', selected: false, customPaid: '' },
+        { id: 'med_10', memberId: 'm_grandmother', name: 'Tab Etoshine 90mg', mrp: '', unit: 'strip', qty: '1', slot: 'SOS', note: 'For pain', iconId: 'tab_8', photo: '', selected: false, customPaid: '' },
+        { id: 'med_11', memberId: 'm_general', name: 'Eno Jeera Sachet', mrp: 10.00, unit: 'sachet', qty: 1, slot: 'SOS', note: 'Acidity relief', iconId: 'sac_0', photo: '', selected: false, customPaid: '' },
+        { id: 'med_12', memberId: 'm_general', name: 'Gasofast Zeera Powder', mrp: 10.00, unit: 'sachet', qty: 1, slot: 'SOS', note: 'Acidity relief', iconId: 'sac_3', photo: '', selected: false, customPaid: '' },
+        { id: 'med_13', memberId: 'm_general', name: 'Tab Dolo 650mg', mrp: '', unit: 'strip', qty: 1, slot: 'SOS', note: 'Fever & pain', iconId: 'tab_1', photo: '', selected: false, customPaid: '' }
+      ],
+      history: []
+    };
+
+    function sanitizeId(raw, fallbackPrefix) {
+      const cleaned = String(raw || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
+      return cleaned || `${fallbackPrefix}_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    }
+
+    function sanitizePhotoDataUrl(raw) {
+      if (typeof raw !== 'string' || !raw) return '';
+      return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(raw) ? raw : '';
+    }
+
+    function sanitizeAppData(parsed) {
+      if (!parsed || !Array.isArray(parsed.members) || !Array.isArray(parsed.medicines)) {
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+      const members = parsed.members
+        .filter(m => m && typeof m.name === 'string' && m.name.trim())
+        .map((m, idx) => ({
+          id: sanitizeId(m.id, `m_${idx}`),
+          name: m.name.trim().slice(0, 40)
+        }));
+      if (members.length === 0) {
+        members.push({ id: 'm_general', name: 'General' });
+      }
+      const validMemberIds = new Set(members.map(m => m.id));
+      const fallbackMemberId = members[0].id;
+
+      const medicines = parsed.medicines
+        .filter(m => m && typeof m.name === 'string' && m.name.trim())
+        .map((m, idx) => {
+          const safeMemberId = validMemberIds.has(m.memberId) ? m.memberId : fallbackMemberId;
+          const mrpVal = (m.mrp === '' || m.mrp === null || m.mrp === undefined) ? '' : Number(m.mrp);
+          const customPaidVal = (m.customPaid === '' || m.customPaid === null || m.customPaid === undefined) ? '' : Number(m.customPaid);
+          return {
+            id: sanitizeId(m.id, `med_${idx}`),
+            memberId: safeMemberId,
+            name: m.name.trim().slice(0, 80),
+            mrp: (mrpVal !== '' && isFinite(mrpVal) && mrpVal >= 0) ? mrpVal : '',
+            unit: typeof m.unit === 'string' && m.unit ? m.unit.slice(0, 16) : 'strip',
+            qty: Math.min(30, Math.max(1, Math.round(Number(m.qty) || 1))),
+            slot: typeof m.slot === 'string' ? m.slot.slice(0, 24) : 'Morning',
+            note: typeof m.note === 'string' ? m.note.slice(0, 60) : '',
+            iconId: (m.name && m.name.toLowerCase().includes('livogen') && m.iconId === 'tab_20') ? 'tab_31' : (typeof m.iconId === 'string' && m.iconId ? m.iconId : 'tab_0'),
+            photo: sanitizePhotoDataUrl(m.photo),
+            selected: Boolean(m.selected),
+            customPaid: (customPaidVal !== '' && isFinite(customPaidVal) && customPaidVal >= 0) ? customPaidVal : ''
+          };
+        });
+
+      const history = Array.isArray(parsed.history)
+        ? parsed.history
+            .filter(h => h && typeof h.date === 'string')
+            .map((h, idx) => ({
+              id: sanitizeId(h.id, `hist_${idx}`),
+              date: /^\d{4}-\d{2}-\d{2}$/.test(h.date) ? h.date : todayISO(),
+              itemCount: Math.max(0, Math.round(Number(h.itemCount) || 0)),
+              totalMrp: isFinite(Number(h.totalMrp)) ? Math.max(0, Number(h.totalMrp)) : 0,
+              totalPaid: isFinite(Number(h.totalPaid)) ? Math.max(0, Number(h.totalPaid)) : 0,
+              saved: isFinite(Number(h.saved)) ? Math.max(0, Number(h.saved)) : 0,
+              byMember: (h.byMember && typeof h.byMember === 'object') ? h.byMember : {},
+              items: Array.isArray(h.items) ? h.items : []
+            }))
+        : [];
+
+      const disc = Number(parsed.defaultDiscount);
+      return {
+        defaultDiscount: isFinite(disc) ? Math.min(90, Math.max(0, disc)) : 20,
+        theme: ['system', 'light', 'dark'].includes(parsed.theme) ? parsed.theme : 'system',
+        members,
+        medicines,
+        history
+      };
+    }
+
+    function loadData() {
+      try {
+        const legacyKeys = [STORAGE_KEY, 'medtrack_v3', 'medtrack_v2', 'medtrack_data', 'medtrack_pro_v1', 'medtrack_state'];
+        let raw = null;
+        for (const k of legacyKeys) {
+          const val = localStorage.getItem(k);
+          if (val) { raw = val; break; }
+        }
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        return sanitizeAppData(JSON.parse(raw));
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        showToast('Storage Full', 'Could not save photo. Try a built-in icon.', 'warning');
+      }
+    }
+
+    let data = loadData();
+    let activeMember = 'all';
+    let searchQuery = '';
+    let activeSettingsTab = 'medicines';
+    let activeIconCat = 'Tablets';
+    let formSelectedIconId = 'tab_0';
+    let formPhotoData = '';
+    let pdfIncludePrice = true;
+    let pdfIncludeMember = true;
+    let waGroupByMember = false;
+    let grandPaidOverride = '';
+    let pendingConfirmFn = null;
+    let toastTimer = null;
+    let lastAnimatedMedId = null;
+    let _cachedLogoDataUrl = null;
+    let _actionLock = false;
+    let _searchRafId = null;
+    let _saveRafId = null;
+    const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function applyTheme() {
+      const mode = data.theme || 'system';
+      const isDark = mode === 'dark' || (mode === 'system' && systemDarkQuery.matches);
+      document.documentElement.classList.toggle('dark', isDark);
+
+      const meta = document.getElementById('themeColorMeta');
+      if (meta) meta.setAttribute('content', isDark ? '#0A0F0D' : '#E8EFEA');
+
+      const appleStatus = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      if (appleStatus) appleStatus.setAttribute('content', isDark ? 'black-translucent' : 'default');
+    }
+
+    function setThemeMode(mode) {
+      if (!['system', 'light', 'dark'].includes(mode)) return;
+      data.theme = mode;
+      saveData();
+      applyTheme();
+      if (!document.getElementById('settingsModal').classList.contains('hidden') && activeSettingsTab === 'prefs') {
+        renderSettingsBody();
+      }
+      const label = mode === 'system' ? 'Auto (Synced with device)' : (mode === 'dark' ? 'Dark Mode' : 'Light Mode');
+      showToast('Appearance Updated', label, 'success');
+    }
+
+    if (systemDarkQuery.addEventListener) {
+      systemDarkQuery.addEventListener('change', () => {
+        if ((data.theme || 'system') === 'system') applyTheme();
+      });
+    } else if (systemDarkQuery.addListener) {
+      systemDarkQuery.addListener(() => {
+        if ((data.theme || 'system') === 'system') applyTheme();
+      });
+    }
+
+    applyTheme();
+
+    /* =========================================================================
+       2. EXPANDED REALISTIC MEDICINE ICONS (Shadow-Free, High-Combination Set)
+    ========================================================================= */
+    const ICON_CATEGORIES = ['Tablets', 'Capsules', 'Softgels', 'Sachets', 'Syrups', 'Tubes', 'Drops'];
+
+    const TAB_COLORS = [
+      ['#FFFFFF', '#CBD5E1'], ['#F8FAFC', '#94A3B8'], ['#FBCFE8', '#DB2777'], ['#FACC15', '#CA8A04'],
+      ['#E7C9A9', '#A16207'], ['#BAE6FD', '#0284C7'], ['#C25E3B', '#7C2D12'], ['#7F1D1D', '#450A0A'],
+      ['#86EFAC', '#15803D'], ['#FDBA74', '#C2410C'], ['#DDD6FE', '#6D28D9'], ['#FCA5A5', '#B91C1C'],
+      ['#99F6E4', '#0F766E'], ['#FDE68A', '#B45309'], ['#E0E7FF', '#4338CA'], ['#FCE7F3', '#BE185D']
+    ];
+
+    const CAP_PAIRS = [
+      ['#0D9488', '#F8FAFC'], ['#DC2626', '#F8FAFC'], ['#2563EB', '#F8FAFC'], ['#16A34A', '#F8FAFC'],
+      ['#EA580C', '#FEF08A'], ['#7C3AED', '#F8FAFC'], ['#B91C1C', '#1E293B'], ['#0284C7', '#BAE6FD'],
+      ['#CA8A04', '#713F12'], ['#DB2777', '#FBCFE8'], ['#0F766E', '#99F6E4'], ['#475569', '#E2E8F0'],
+      ['#059669', '#D1FAE5'], ['#4F46E5', '#E0E7FF'], ['#D97706', '#FEF3C7'], ['#E11D48', '#FFE4E6']
+    ];
+
+    const SOFT_COLORS = [
+      ['#F59E0B', '#D97706'], ['#DC2626', '#991B1B'], ['#1E293B', '#DC2626'], ['#16A34A', '#15803D'],
+      ['#2563EB', '#1D4ED8'], ['#9333EA', '#6B21A8'], ['#EA580C', '#C2410C'], ['#0D9488', '#0F766E'],
+      ['#EAB308', '#CA8A04'], ['#EC4899', '#BE185D'], ['#475569', '#1E293B'], ['#84CC16', '#4D7C0F'],
+      ['#0284C7', '#0369A1'], ['#E11D48', '#9F1239'], ['#6366F1', '#4338CA'], ['#10B981', '#047857']
+    ];
+
+    const SAC_COLORS = [
+      ['#16A34A', '#FACC15'], ['#0284C7', '#E0F2FE'], ['#EA580C', '#FFEDD5'], ['#15803D', '#BBF7D0'],
+      ['#DC2626', '#FEE2E2'], ['#7C3AED', '#EDE9FE'], ['#CA8A04', '#FEF9C3'], ['#0D9488', '#CCFBF1'],
+      ['#2563EB', '#DBEAFE'], ['#DB2777', '#FCE7F3'], ['#475569', '#E2E8F0'], ['#059669', '#D1FAE5'],
+      ['#D97706', '#FEF3C7'], ['#4F46E5', '#E0E7FF'], ['#E11D48', '#FFE4E6'], ['#0F766E', '#99F6E4']
+    ];
+
+    const SYR_COLORS = [
+      ['#B45309', '#FEF3C7'], ['#DC2626', '#FEE2E2'], ['#15803D', '#DCFCE7'], ['#1D4ED8', '#DBEAFE'],
+      ['#7C3AED', '#EDE9FE'], ['#0F766E', '#CCFBF1'], ['#EA580C', '#FFEDD5'], ['#BE185D', '#FCE7F3'],
+      ['#475569', '#E2E8F0'], ['#CA8A04', '#FEF9C3'], ['#991B1B', '#FECACA'], ['#0369A1', '#E0F2FE'],
+      ['#059669', '#D1FAE5'], ['#4338CA', '#E0E7FF'], ['#D97706', '#FEF3C7'], ['#E11D48', '#FFE4E6']
+    ];
+
+    const TUBE_COLORS = [
+      ['#0284C7', '#E0F2FE'], ['#16A34A', '#DCFCE7'], ['#DC2626', '#FEE2E2'], ['#EA580C', '#FFEDD5'],
+      ['#7C3AED', '#EDE9FE'], ['#0D9488', '#CCFBF1'], ['#2563EB', '#DBEAFE'], ['#DB2777', '#FCE7F3'],
+      ['#CA8A04', '#FEF9C3'], ['#334155', '#E2E8F0'], ['#059669', '#ECFDF5'], ['#991B1B', '#FEE2E2'],
+      ['#4F46E5', '#E0E7FF'], ['#D97706', '#FEF3C7'], ['#E11D48', '#FFE4E6'], ['#0F766E', '#99F6E4']
+    ];
+
+    const DROP_COLORS = [
+      ['#0284C7', '#BAE6FD'], ['#16A34A', '#BBF7D0'], ['#DC2626', '#FECACA'], ['#D97706', '#FEF08A'],
+      ['#7C3AED', '#DDD6FE'], ['#0D9488', '#99F6E4'], ['#2563EB', '#BFDBFE'], ['#DB2777', '#FBCFE8'],
+      ['#EA580C', '#FED7AA'], ['#475569', '#E2E8F0'], ['#059669', '#A7F3D0'], ['#4F46E5', '#C7D2FE']
+    ];
+
+    const ICON_LIST = [];
+    // 48 Tablet combinations (round, oval, oblong, scored/ringed)
+    for (let i = 0; i < 48; i++) ICON_LIST.push({ id: `tab_${i}`, cat: 'Tablets', variant: Math.floor(i / 16), idx: i % 16 });
+    // 32 Capsule combinations (horizontal & angled, two-tone)
+    for (let i = 0; i < 32; i++) ICON_LIST.push({ id: `cap_${i}`, cat: 'Capsules', variant: Math.floor(i / 16), idx: i % 16 });
+    // 16 Softgel combinations
+    for (let i = 0; i < 16; i++) ICON_LIST.push({ id: `soft_${i}`, cat: 'Softgels', variant: 0, idx: i });
+    // 16 Sachet combinations
+    for (let i = 0; i < 16; i++) ICON_LIST.push({ id: `sac_${i}`, cat: 'Sachets', variant: 0, idx: i });
+    // 16 Syrup bottle combinations
+    for (let i = 0; i < 16; i++) ICON_LIST.push({ id: `syr_${i}`, cat: 'Syrups', variant: i % 2, idx: i });
+    // 16 Tube combinations
+    for (let i = 0; i < 16; i++) ICON_LIST.push({ id: `tube_${i}`, cat: 'Tubes', variant: i % 2, idx: i });
+    // 12 Dropper / Nasal / Eye bottle combinations
+    for (let i = 0; i < 12; i++) ICON_LIST.push({ id: `drop_${i}`, cat: 'Drops', variant: i % 2, idx: i });
+
+    let svgUniqueCounter = 0;
+
+    function renderIconSVG(iconId, sizeClass = 'w-9 h-9') {
+      const item = ICON_LIST.find(x => x.id === iconId) || ICON_LIST[0];
+      svgUniqueCounter++;
+      const uid = `ic_${item.id}_${svgUniqueCounter}`;
+      let defs = '';
+      let inner = '';
+
+      if (item.cat === 'Tablets') {
+        const [fill, stroke] = TAB_COLORS[item.idx % TAB_COLORS.length];
+        defs = `
+          <radialGradient id="${uid}_rg" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/>
+            <stop offset="45%" stop-color="${fill}" stop-opacity="0.25"/>
+            <stop offset="100%" stop-color="${stroke}" stop-opacity="0.28"/>
+          </radialGradient>
+        `;
+        if (item.variant === 0) {
+          const isScored = item.idx % 2 === 1;
+          inner = `
+            <circle cx="24" cy="24" r="13.5" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+            <circle cx="24" cy="24" r="13.5" fill="url(#${uid}_rg)"/>
+            ${isScored ? `<line x1="12.5" y1="24" x2="35.5" y2="24" stroke="${stroke}" stroke-opacity="0.75" stroke-width="1.5" stroke-linecap="round"/>` : ''}
+            <path d="M16 16A9.5 9.5 0 0 1 27.5 14.2" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="2" stroke-linecap="round"/>
+          `;
+        } else if (item.variant === 1) {
+          const hasRing = item.idx % 2 === 0;
+          inner = `
+            <ellipse cx="24" cy="24" rx="15" ry="10" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+            <ellipse cx="24" cy="24" rx="15" ry="10" fill="url(#${uid}_rg)"/>
+            ${hasRing ? `<ellipse cx="24" cy="24" rx="10.5" ry="6.2" fill="none" stroke="${stroke}" stroke-opacity="0.35" stroke-width="1.1"/>` : ''}
+            <path d="M14.5 19.5Q24 16.2 33 19.2" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="1.9" stroke-linecap="round"/>
+          `;
+        } else {
+          const isSplit = item.idx % 2 === 1;
+          inner = `
+            <rect x="8.5" y="16" width="31" height="16" rx="8" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+            <rect x="8.5" y="16" width="31" height="16" rx="8" fill="url(#${uid}_rg)"/>
+            ${isSplit ? `<line x1="24" y1="16.5" x2="24" y2="31.5" stroke="${stroke}" stroke-opacity="0.65" stroke-width="1.4"/>` : ''}
+            <line x1="14" y1="20" x2="33" y2="20" stroke="#FFFFFF" stroke-opacity="0.58" stroke-width="2" stroke-linecap="round"/>
+          `;
+        }
+      } else if (item.cat === 'Capsules') {
+        const [c1, c2] = CAP_PAIRS[item.idx % CAP_PAIRS.length];
+        const rot = item.variant === 1 ? ' transform="rotate(-30 24 24)"' : '';
+        defs = `
+          <linearGradient id="${uid}_sh" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.52"/>
+            <stop offset="42%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0.14"/>
+          </linearGradient>
+        `;
+        inner = `
+          <g${rot}>
+            <path d="M15 16.5H24.5V31.5H15A7.5 7.5 0 0 1 15 16.5Z" fill="${c1}"/>
+            <path d="M24.5 16.5H33A7.5 7.5 0 0 1 33 31.5H24.5V16.5Z" fill="${c2}"/>
+            <rect x="7.5" y="16.5" width="33" height="15" rx="7.5" fill="url(#${uid}_sh)" stroke="#0F172A" stroke-opacity="0.18" stroke-width="1.2"/>
+            <line x1="24.5" y1="17" x2="24.5" y2="31" stroke="#0F172A" stroke-opacity="0.18" stroke-width="1"/>
+            <line x1="12.5" y1="20.2" x2="34.5" y2="20.2" stroke="#FFFFFF" stroke-opacity="0.68" stroke-width="2.1" stroke-linecap="round"/>
+          </g>
+        `;
+      } else if (item.cat === 'Softgels') {
+        const [c1, c2] = SOFT_COLORS[item.idx % SOFT_COLORS.length];
+        defs = `
+          <clipPath id="${uid}_cp">
+            <ellipse cx="24" cy="24" rx="15.5" ry="10.2"/>
+          </clipPath>
+          <linearGradient id="${uid}_gl" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.48"/>
+            <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0.16"/>
+          </linearGradient>
+        `;
+        inner = `
+          <g clip-path="url(#${uid}_cp)">
+            <rect x="8" y="13" width="32" height="11.5" fill="${c1}"/>
+            <rect x="8" y="24" width="32" height="11.5" fill="${c2}"/>
+            <rect x="8" y="13" width="32" height="22" fill="url(#${uid}_gl)"/>
+          </g>
+          <ellipse cx="24" cy="24" rx="15.5" ry="10.2" fill="none" stroke="#0F172A" stroke-opacity="0.22" stroke-width="1.4"/>
+          <ellipse cx="19" cy="19.2" rx="6.2" ry="2" fill="#FFFFFF" fill-opacity="0.65"/>
+        `;
+      } else if (item.cat === 'Sachets') {
+        const [c1, c2] = SAC_COLORS[item.idx % SAC_COLORS.length];
+        inner = `
+          <rect x="11" y="7" width="26" height="34" rx="3.5" fill="${c1}" stroke="#0F172A" stroke-opacity="0.16" stroke-width="1.4"/>
+          <rect x="11" y="13" width="26" height="10" fill="${c2}"/>
+          <line x1="14" y1="10" x2="34" y2="10" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="2 2"/>
+          <rect x="16" y="27" width="16" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.85"/>
+        `;
+      } else if (item.cat === 'Syrups') {
+        const [c1, c2] = SYR_COLORS[item.idx % SYR_COLORS.length];
+        if (item.variant === 0) {
+          inner = `
+            <rect x="19" y="6" width="10" height="6" rx="1.5" fill="#334155"/>
+            <path d="M16 14C16 12.5 19 12 19 12H29C29 12 32 12.5 32 14V38C32 40 30.5 41 28.5 41H19.5C17.5 41 16 40 16 38V14Z" fill="${c1}"/>
+            <rect x="16" y="21" width="16" height="11" fill="${c2}"/>
+            <rect x="19" y="24.5" width="10" height="3.5" rx="1.5" fill="#FFFFFF" fill-opacity="0.9"/>
+          `;
+        } else {
+          inner = `
+            <path d="M22 6H26L27 12H21L22 6Z" fill="#0F172A"/>
+            <rect x="17" y="13" width="14" height="26" rx="5" fill="${c1}"/>
+            <rect x="17" y="21" width="14" height="9" fill="${c2}"/>
+            <circle cx="24" cy="25.5" r="2.2" fill="#FFFFFF"/>
+          `;
+        }
+      } else if (item.cat === 'Tubes') {
+        const [c1, c2] = TUBE_COLORS[item.idx % TUBE_COLORS.length];
+        inner = `
+          <g transform="rotate(-35 24 24)">
+            <rect x="33" y="20.5" width="6" height="7" rx="1.5" fill="#334155"/>
+            <path d="M9 17H31C32.5 17 33.5 18.5 33.5 20V28C33.5 29.5 32.5 31 31 31H9V17Z" fill="${c1}"/>
+            <rect x="15" y="17" width="10" height="14" fill="${c2}" fill-opacity="0.88"/>
+            <line x1="9" y1="16" x2="9" y2="32" stroke="#0F172A" stroke-opacity="0.3" stroke-width="2.5"/>
+          </g>
+        `;
+      } else {
+        const [c1, c2] = DROP_COLORS[item.idx % DROP_COLORS.length];
+        if (item.variant === 0) {
+          inner = `
+            <path d="M24 6L28 14H20L24 6Z" fill="#334155"/>
+            <rect x="16" y="14" width="16" height="26" rx="5" fill="${c1}"/>
+            <rect x="16" y="22" width="16" height="9" fill="${c2}"/>
+            <circle cx="24" cy="26.5" r="2.2" fill="#FFFFFF"/>
+          `;
+        } else {
+          inner = `
+            <rect x="19" y="6" width="10" height="6" rx="2" fill="#334155"/>
+            <rect x="15" y="12" width="18" height="28" rx="6" fill="${c1}"/>
+            <rect x="15" y="20" width="18" height="10" fill="${c2}"/>
+            <line x1="19" y1="25" x2="29" y2="25" stroke="#0F172A" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+          `;
+        }
+      }
+
+      return `<svg viewBox="0 0 48 48" class="${sizeClass}" fill="none" xmlns="http://www.w3.org/2000/svg">${defs ? `<defs>${defs}</defs>` : ''}${inner}</svg>`;
+    }
+
+    function renderMedMedia(med, sizeClass = 'w-9 h-9') {
+      if (med.photo) {
+        return `<img src="${med.photo}" alt="${escapeHtml(med.name)}" loading="lazy" class="w-full h-full object-cover" />`;
+      }
+      return renderIconSVG(med.iconId || 'tab_0', sizeClass);
+    }
+
+    /* =========================================================================
+       3. HELPERS & CALCULATIONS
+    ========================================================================= */
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function todayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateDDMMYYYY(iso) {
+      const [y, m, d] = (iso || todayISO()).split('-');
+      return `${d}-${m}-${y}`;
+    }
+
+    function pluralizeUnit(unit, qty) {
+      const u = (unit || 'strip').toLowerCase();
+      if (qty === 1 || u === 'pcs') return u;
+      if (u === 'box') return 'boxes';
+      return `${u}s`;
+    }
+
+    function formatRupee(val) {
+      const num = Number(val);
+      if (!isFinite(num)) return '0.00';
+      return num.toFixed(2);
+    }
+
+    function getMemberName(memberId) {
+      const m = data.members.find(x => x.id === memberId);
+      return m ? m.name : 'General';
+    }
+
+    function getSlotDotColor(slot) {
+      const s = (slot || '').toLowerCase();
+      if (s.includes('morning')) return 'bg-amber-400';
+      if (s.includes('afternoon')) return 'bg-sky-400';
+      if (s.includes('night')) return 'bg-indigo-500';
+      if (s.includes('weekly')) return 'bg-purple-500';
+      return 'bg-rose-400';
+    }
+
+    function calcMedPricing(med) {
+      const qty = Math.max(1, Number(med.qty) || 1);
+      const hasMrp = med.mrp !== '' && med.mrp !== null && med.mrp !== undefined && !isNaN(Number(med.mrp)) && Number(med.mrp) > 0;
+      const unitMrp = hasMrp ? Number(med.mrp) : 0;
+      const lineMrp = unitMrp * qty;
+      const defaultDisc = Math.min(99, Math.max(0, Number(data.defaultDiscount) || 0));
+      const unitNet = hasMrp ? unitMrp * (1 - defaultDisc / 100) : 0;
+
+      let lineNet = hasMrp ? lineMrp * (1 - defaultDisc / 100) : 0;
+      let effDisc = defaultDisc;
+
+      if (med.customPaid !== '' && med.customPaid !== null && med.customPaid !== undefined && !isNaN(Number(med.customPaid))) {
+        lineNet = Math.max(0, Number(med.customPaid));
+        effDisc = hasMrp && lineMrp > 0 ? ((lineMrp - lineNet) / lineMrp) * 100 : 0;
+      }
+
+      return { qty, hasMrp, unitMrp, unitNet, defaultDisc, lineMrp, lineNet, effDisc };
+    }
+
+    function formatSelectedEstHtml(c) {
+      if (c.hasMrp) {
+        const showStrike = c.lineMrp > c.lineNet + 0.005;
+        const discRounded = Math.round(c.effDisc);
+        return `
+          <div class="flex flex-col justify-center">
+            <div class="flex items-baseline gap-1.5 flex-wrap">
+              <span class="text-[15.5px] font-extrabold text-[#0C831F] tabular-nums tracking-[-0.02em] leading-none">₹${formatRupee(c.lineNet)}</span>
+              ${showStrike ? `<span class="text-[11.5px] font-semibold text-slate-400 line-through tabular-nums tracking-[-0.01em] leading-none">₹${formatRupee(c.lineMrp)}</span>` : ''}
+            </div>
+            ${discRounded > 0 ? `<div class="mt-1"><span class="inline-flex items-center px-1.5 py-[3px] rounded-md bg-green-100/90 text-[#0C831F] font-extrabold text-[10px] tracking-[0.01em] leading-none">${discRounded}% off</span></div>` : ''}
+          </div>
+        `;
+      }
+      if (c.lineNet > 0) {
+        return `<span class="text-[15.5px] font-extrabold text-[#0C831F] tabular-nums tracking-[-0.02em] leading-none">₹${formatRupee(c.lineNet)}</span>`;
+      }
+      return `<span class="text-slate-500 font-semibold text-[12px] leading-none">Selected</span>`;
+    }
+
+    function calcCartTotals() {
+      const selected = data.medicines.filter(m => m.selected);
+      let totalMrp = 0;
+      let totalNet = 0;
+      let unknownMrpCount = 0;
+
+      selected.forEach(m => {
+        const c = calcMedPricing(m);
+        if (c.hasMrp) {
+          totalMrp += c.lineMrp;
+          totalNet += c.lineNet;
+        } else {
+          unknownMrpCount++;
+          if (m.customPaid !== '' && !isNaN(Number(m.customPaid))) {
+            totalNet += Math.max(0, Number(m.customPaid));
+          }
+        }
+      });
+
+      if (grandPaidOverride !== '' && !isNaN(Number(grandPaidOverride))) {
+        totalNet = Math.max(0, Number(grandPaidOverride));
+      }
+
+      const saved = Math.max(0, totalMrp - totalNet);
+      const discPct = totalMrp > 0 ? (saved / totalMrp) * 100 : 0;
+
+      return { selected, count: selected.length, totalMrp, totalNet, saved, discPct, unknownMrpCount };
+    }
+
+    /* =========================================================================
+       4. PREMIUM iOS GLASS NOTIFICATIONS & MODAL CONTROLS
+    ========================================================================= */
+    function showToast(title, subtitle = '', type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      if (toastTimer) clearTimeout(toastTimer);
+
+      const palette = {
+        success: {
+          ring: 'bg-[#0C831F]/25',
+          badge: 'bg-gradient-to-br from-[#16A34A] to-[#0C831F]',
+          bar: 'bg-[#0C831F]',
+          icon: `<path class="toast-check-path" d="M6.5 12.5L10.2 16.2L17.5 8.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
+        },
+        error: {
+          ring: 'bg-red-500/25',
+          badge: 'bg-gradient-to-br from-red-500 to-red-600',
+          bar: 'bg-red-500',
+          icon: `<path d="M8 8l8 8M16 8l-8 8" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>`
+        },
+        warning: {
+          ring: 'bg-amber-500/25',
+          badge: 'bg-gradient-to-br from-amber-400 to-amber-500',
+          bar: 'bg-amber-500',
+          icon: `<path d="M12 7v6M12 16.5h.01" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>`
+        },
+        info: {
+          ring: 'bg-slate-600/20',
+          badge: 'bg-gradient-to-br from-slate-700 to-slate-900',
+          bar: 'bg-slate-700',
+          icon: `<path d="M12 11v6M12 7.5h.01" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>`
+        }
+      }[type] || {};
+
+      container.innerHTML = `
+        <div onclick="dismissToast()" class="toast-enter pointer-events-auto relative overflow-hidden w-full max-w-[360px] rounded-[22px] bg-white/95 backdrop-blur-xl border border-slate-200/90 shadow-[0_14px_36px_rgba(15,23,42,0.16)] px-3.5 py-3 flex items-center gap-3 cursor-pointer">
+          <div class="relative w-9 h-9 flex items-center justify-center shrink-0">
+            <span class="toast-pulse-ring absolute inset-0 rounded-full ${palette.ring}"></span>
+            <span class="relative w-9 h-9 rounded-full ${palette.badge} flex items-center justify-center shadow-sm">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">${palette.icon}</svg>
+            </span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[14px] font-extrabold text-slate-900 leading-tight">${escapeHtml(title)}</div>
+            ${subtitle ? `<div class="text-[12px] font-medium text-slate-500 mt-0.5 leading-snug">${escapeHtml(subtitle)}</div>` : ''}
+          </div>
+          <button type="button" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 text-xs font-bold flex items-center justify-center shrink-0">✕</button>
+          <div class="toast-bar-anim absolute bottom-0 left-0 right-0 h-[3px] ${palette.bar}"></div>
+        </div>
+      `;
+
+      toastTimer = setTimeout(() => {
+        dismissToast();
+      }, 4600);
+    }
+
+    function dismissToast() {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+        toastTimer = null;
+      }
+      const banner = container.firstElementChild;
+      if (!banner) {
+        container.innerHTML = '';
+        return;
+      }
+      banner.style.transition = 'opacity 0.2s ease, transform 0.2s ease';
+      banner.style.opacity = '0';
+      banner.style.transform = 'translateY(-10px) scale(0.96)';
+      setTimeout(() => {
+        if (container.firstElementChild === banner) {
+          container.innerHTML = '';
+        }
+      }, 210);
+    }
+
+    function triggerHaptic(ms = 6) {
+      try {
+        if (navigator.vibrate) navigator.vibrate(ms);
+      } catch (e) {}
+    }
+
+    function saveData() {
+      if (_saveRafId) cancelAnimationFrame(_saveRafId);
+      _saveRafId = requestAnimationFrame(() => {
+        _saveRafId = null;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+          showToast('Storage Full', 'Could not save photo. Try a built-in icon.', 'warning');
+        }
+      });
+    }
+
+    function flushSaveDataNow() {
+      if (_saveRafId) {
+        cancelAnimationFrame(_saveRafId);
+        _saveRafId = null;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function syncBodyScrollLock() {
+      const anyOpen = ['reviewModal', 'medFormModal', 'settingsModal', 'analyticsModal', 'confirmModal']
+        .some(mid => {
+          const el = document.getElementById(mid);
+          return el && !el.classList.contains('hidden');
+        });
+      document.body.classList.toggle('modal-open', anyOpen);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      syncBodyScrollLock();
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      syncBodyScrollLock();
+    }
+
+    function backdropClose(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    function openConfirm(title, message, onConfirm, okLabel = 'Delete') {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const okBtn = document.getElementById('confirmOkBtn');
+      okBtn.textContent = okLabel;
+      pendingConfirmFn = onConfirm;
+      okBtn.onclick = () => {
+        closeModal('confirmModal');
+        if (pendingConfirmFn) pendingConfirmFn();
+      };
+      openModal('confirmModal');
+    }
+
+    function pulseFloatingCart() {
+      const btn = document.querySelector('#floatingCartWrap button');
+      if (!btn) return;
+      btn.classList.remove('cart-bump');
+      void btn.offsetWidth;
+      btn.classList.add('cart-bump');
+
+      const thumb = document.getElementById('cartThumb');
+      if (thumb) {
+        thumb.classList.remove('cart-catch-glow');
+        void thumb.offsetWidth;
+        thumb.classList.add('cart-catch-glow');
+      }
+    }
+
+    function spawnPlusOneChip(x, y) {
+      const chip = document.createElement('div');
+      chip.className = 'fly-plus-chip';
+      chip.textContent = '+1';
+      chip.style.left = `${x}px`;
+      chip.style.top = `${y}px`;
+      document.body.appendChild(chip);
+      setTimeout(() => {
+        if (chip.parentNode) chip.parentNode.removeChild(chip);
+      }, 600);
+    }
+
+    /* Ultra-Smooth 60/120fps Continuous Quadratic Bézier Fly-to-Basket Animation */
+    function flyMedicineToCart(medId) {
+      try {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          pulseFloatingCart();
+          return;
+        }
+        const med = data.medicines.find(m => m.id === medId);
+        const card = document.querySelector(`[data-med-card="${medId}"]`);
+        const cartThumb = document.getElementById('cartThumb');
+        if (!med || !card || !cartThumb) {
+          pulseFloatingCart();
+          return;
+        }
+
+        const sourceEl = card.querySelector('.icon-well-3d') || card;
+        const startRect = sourceEl.getBoundingClientRect();
+        const endRect = cartThumb.getBoundingClientRect();
+        if (!endRect.width || !endRect.height) {
+          pulseFloatingCart();
+          return;
+        }
+
+        const ghostSize = 46;
+        const startX = startRect.left + startRect.width / 2 - ghostSize / 2;
+        const startY = startRect.top + startRect.height / 2 - ghostSize / 2;
+        const endX = endRect.left + endRect.width / 2 - ghostSize / 2;
+        const endY = endRect.top + endRect.height / 2 - ghostSize / 2;
+
+        // Subtle tactile +1 chip floating up from the medicine icon
+        spawnPlusOneChip(startRect.left + startRect.width / 2, startRect.top + 2);
+
+        const ghost = document.createElement('div');
+        ghost.className = 'fly-med-ghost';
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.innerHTML = renderMedMedia(med, 'w-7 h-7');
+        ghost.style.transform = `translate3d(${startX}px, ${startY}px, 0) scale(0.88)`;
+        ghost.style.opacity = '0.96';
+        document.body.appendChild(ghost);
+
+        // Smooth parabolic control point for a natural arc into the basket
+        const cpX = startX + (endX - startX) * 0.36;
+        const cpY = Math.min(startY, endY) - 86;
+
+        const duration = 540;
+        const startTime = performance.now();
+
+        // Smooth cubic-sine ease for fluid acceleration & soft landing
+        const easeProgress = (p) => p < 0.5
+          ? 2 * p * p
+          : 1 - Math.pow(-2 * p + 2, 2) / 2;
+
+        function step(now) {
+          const raw = Math.min(1, (now - startTime) / duration);
+          const t = easeProgress(raw);
+          const inv = 1 - t;
+
+          // Exact continuous quadratic Bézier coordinates
+          const x = inv * inv * startX + 2 * inv * t * cpX + t * t * endX;
+          const y = inv * inv * startY + 2 * inv * t * cpY + t * t * endY;
+
+          // Gentle swell at peak, then graceful shrink into the basket thumb
+          const arcLift = Math.sin(raw * Math.PI);
+          const scale = (0.92 + arcLift * 0.24) * (1 - raw * 0.62);
+          const rot = -10 * arcLift + raw * 14;
+          const opacity = raw > 0.84 ? Math.max(0, 1 - (raw - 0.84) / 0.16) : 1;
+
+          ghost.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
+          ghost.style.opacity = opacity.toFixed(3);
+
+          if (raw < 1) {
+            requestAnimationFrame(step);
+          } else {
+            if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
+            pulseFloatingCart();
+          }
+        }
+
+        requestAnimationFrame(step);
+      } catch (e) {
+        pulseFloatingCart();
+      }
+    }
+
+    /* =========================================================================
+       5. MAIN RENDERING (Category Pills, Medicine Cards, Floating Cart)
+    ========================================================================= */
+    function renderAll() {
+      renderMemberPills();
+      renderMedicineList();
+      renderFloatingCart();
+    }
+
+    function renderMemberPills() {
+      const wrap = document.getElementById('memberPills');
+      const prevScrollLeft = wrap.scrollLeft;
+      const totalSelected = data.medicines.filter(m => m.selected).length;
+
+      let html = `
+        <button type="button" data-member-pill="all" onclick="setActiveMember('all')"
+          class="shrink-0 h-9 px-4 rounded-full text-[13px] font-bold tracking-[-0.01em] transition-all active:scale-95 inline-flex items-center justify-center gap-2 ${
+            activeMember === 'all' ? 'glossy-green text-white' : 'glass-pill-idle'
+          }">
+          <span>All</span>
+          ${totalSelected > 0 ? `<span class="min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center text-[11px] font-extrabold leading-none rounded-full tabular-nums ${activeMember === 'all' ? 'bg-[#F8CB46] text-slate-900' : 'bg-[#0C831F] text-white'}">${totalSelected}</span>` : ''}
+        </button>
+      `;
+
+      data.members.forEach(m => {
+        const selCount = data.medicines.filter(med => med.memberId === m.id && med.selected).length;
+        const isAct = activeMember === m.id;
+        html += `
+          <button type="button" data-member-pill="${m.id}" onclick="setActiveMember('${m.id}')"
+            class="shrink-0 h-9 px-4 rounded-full text-[13px] font-bold tracking-[-0.01em] transition-all active:scale-95 inline-flex items-center justify-center gap-2 ${
+              isAct ? 'glossy-green text-white' : 'glass-pill-idle'
+            }">
+            <span>${escapeHtml(m.name)}</span>
+            ${selCount > 0 ? `<span class="min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center text-[11px] font-extrabold leading-none rounded-full tabular-nums ${isAct ? 'bg-[#F8CB46] text-slate-900' : 'bg-[#0C831F] text-white'}">${selCount}</span>` : ''}
+          </button>
+        `;
+      });
+
+      wrap.innerHTML = html;
+      wrap.scrollLeft = prevScrollLeft;
+    }
+
+    function renderMedicineList() {
+      const container = document.getElementById('medicineListWrap');
+      const q = searchQuery.trim().toLowerCase();
+
+      const nameCounts = {};
+      data.medicines.forEach(m => {
+        const key = `${m.memberId}::${m.name.trim().toLowerCase()}`;
+        nameCounts[key] = (nameCounts[key] || 0) + 1;
+      });
+
+      const membersToRender = activeMember === 'all'
+        ? data.members
+        : data.members.filter(m => m.id === activeMember);
+
+      let html = '';
+      let totalShown = 0;
+
+      membersToRender.forEach(member => {
+        const meds = data.medicines.filter(med => {
+          if (med.memberId !== member.id) return false;
+          if (!q) return true;
+          return (
+            med.name.toLowerCase().includes(q) ||
+            (med.slot || '').toLowerCase().includes(q) ||
+            (med.note || '').toLowerCase().includes(q) ||
+            member.name.toLowerCase().includes(q)
+          );
+        });
+
+        if (meds.length === 0 && (q || activeMember === 'all')) return;
+        totalShown += meds.length;
+
+        html += `
+          <section class="space-y-2">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <h2 class="text-[11.5px] font-extrabold uppercase tracking-[0.09em] text-slate-600 leading-none">
+                  ${escapeHtml(member.name)}
+                </h2>
+                <span class="min-w-[20px] h-[18px] px-1.5 inline-flex items-center justify-center rounded-full bg-slate-200/80 text-slate-600 text-[10.5px] font-bold tabular-nums leading-none">
+                  ${meds.length}
+                </span>
+              </div>
+              <button type="button" onclick="openAddMedicineModal('${member.id}')"
+                class="h-7 inline-flex items-center justify-center gap-1 px-2.5 rounded-full bg-white/85 border border-[#0C831F]/20 text-[11.5px] font-bold text-[#0C831F] leading-none hover:bg-green-50 active:scale-95 transition-all">
+                <span>+ Add</span>
+              </button>
+            </div>
+            ${meds.length === 0 ? `
+              <div class="p-5 rounded-2xl bg-white/85 border border-dashed border-slate-300 text-center space-y-2">
+                <p class="text-[13.5px] font-semibold text-slate-600">No medicines in ${escapeHtml(member.name)} yet.</p>
+                <button type="button" onclick="openAddMedicineModal('${member.id}')" class="px-4 py-1.5 rounded-full glossy-green text-white text-[12.5px] font-bold">+ Add Medicine</button>
+              </div>
+            ` : `
+              <div class="space-y-2">
+                ${meds.map(med => {
+                  const c = calcMedPricing(med);
+                  const isSel = med.selected;
+                  const dupKey = `${med.memberId}::${med.name.trim().toLowerCase()}`;
+                  const isDup = nameCounts[dupKey] > 1;
+                  const dotClass = getSlotDotColor(med.slot);
+                  const shouldAnimate = isSel && lastAnimatedMedId === med.id;
+
+                  return `
+                    <article data-med-card="${med.id}" onclick="toggleMedicine('${med.id}')"
+                      class="rounded-[18px] p-3 cursor-pointer select-none ${isSel ? 'med-card-selected' : 'med-card'}">
+                      <div class="flex items-center gap-3">
+                        <div class="relative shrink-0">
+                          <div class="icon-well-3d w-[42px] h-[42px] rounded-[13px] flex items-center justify-center overflow-hidden">
+                            ${renderMedMedia(med, 'w-7 h-7')}
+                          </div>
+                          ${isSel ? `
+                            <span class="${shouldAnimate ? 'pop-check ' : ''}absolute -top-1 -right-1 z-10 w-[18px] h-[18px] rounded-full bg-gradient-to-b from-[#16A34A] to-[#0C831F] text-white flex items-center justify-center border-2 border-white shadow-[0_2px_5px_rgba(12,131,31,0.32)]">
+                              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 6L9 17l-5-5"></path>
+                              </svg>
+                            </span>
+                          ` : ''}
+                        </div>
+
+                        <div class="flex-1 min-w-0 flex flex-col justify-center">
+                          <div class="text-[15px] font-bold tracking-[-0.018em] text-slate-900 leading-[1.3] break-words">
+                            ${escapeHtml(med.name)}
+                          </div>
+                          <div class="flex items-center justify-between gap-2 mt-1.5">
+                            <div class="flex items-center flex-wrap gap-1.5 text-[12px] font-medium text-slate-500 leading-[1.3] min-w-0">
+                              <span class="w-1.5 h-1.5 rounded-full ${dotClass} shrink-0"></span>
+                              <span class="break-words">${escapeHtml(med.slot || 'Daily')}${med.note ? ` · ${escapeHtml(med.note)}` : ''}</span>
+                              ${isDup ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9.5px] font-bold leading-none shrink-0">Dup</span>` : ''}
+                            </div>
+                            ${!isSel ? `
+                              <div class="shrink-0 flex items-baseline justify-end text-right leading-none">
+                                ${c.hasMrp
+                                  ? `<span class="text-[14.5px] font-extrabold text-[#0C831F] tabular-nums tracking-[-0.018em] leading-none">₹${formatRupee(c.unitNet)}</span>`
+                                  : `<span class="text-[12px] font-semibold text-slate-400 leading-none">—</span>`
+                                }
+                              </div>
+                            ` : ''}
+                          </div>
+                        </div>
+                      </div>
+
+                      ${isSel ? `
+                        <div class="${shouldAnimate ? 'stepper-reveal ' : ''}mt-2.5 pt-2.5 border-t border-[#0C831F]/12 flex items-center justify-between gap-2.5" onclick="event.stopPropagation()">
+                          <div id="medEst_${med.id}" class="min-w-0 flex-1 flex items-center">
+                            ${formatSelectedEstHtml(c)}
+                          </div>
+                          <div class="flex items-center gap-1 bg-white rounded-full p-0.5 border border-[#0C831F]/20 shadow-[0_1px_2px_rgba(12,131,31,0.08)] shrink-0">
+                            <button type="button" aria-label="Decrease quantity" onclick="adjustQty('${med.id}', -1)"
+                              class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 transition-transform text-slate-800 flex items-center justify-center shrink-0">
+                              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 12h14"/></svg>
+                            </button>
+                            <span id="medQty_${med.id}" class="min-w-[60px] text-center text-[12px] font-bold tracking-[-0.01em] text-slate-900 tabular-nums px-1 leading-none whitespace-nowrap">
+                              ${c.qty} ${pluralizeUnit(med.unit, c.qty)}
+                            </span>
+                            <button type="button" aria-label="Increase quantity" onclick="adjustQty('${med.id}', 1)"
+                              class="w-7 h-7 rounded-full glossy-green text-white flex items-center justify-center shrink-0">
+                              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                            </button>
+                          </div>
+                        </div>
+                      ` : ''}
+                    </article>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </section>
+        `;
+      });
+
+      if (totalShown === 0 && q) {
+        html = `
+          <div class="p-8 rounded-3xl bg-white/95 border border-slate-200 text-center space-y-2">
+            <div class="text-[16px] font-bold text-slate-800">No medicines found</div>
+            <p class="text-[13.5px] text-slate-500">No match for "${escapeHtml(searchQuery)}".</p>
+            <button type="button" onclick="clearSearch()" class="mt-2 px-4 py-2 rounded-full bg-slate-900 text-white text-[13px] font-bold">Clear Search</button>
+          </div>
+        `;
+      } else if (totalShown === 0 && !q) {
+        html = `
+          <div class="p-8 rounded-3xl bg-white/90 border border-dashed border-slate-300 text-center space-y-2.5">
+            <div class="text-[16px] font-extrabold text-slate-800">No medicines saved yet</div>
+            <p class="text-[13px] font-medium text-slate-500">Add your first medicine to start building refill orders.</p>
+            <button type="button" onclick="openAddMedicineModal()" class="mt-1 px-5 py-2.5 rounded-full glossy-green text-white text-[13.5px] font-bold">+ Add First Medicine</button>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+      lastAnimatedMedId = null;
+    }
+
+    function renderFloatingCart() {
+      const wrap = document.getElementById('floatingCartWrap');
+      const totals = calcCartTotals();
+
+      if (totals.count === 0) {
+        wrap.classList.add('hidden');
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      const firstMed = totals.selected[0];
+      document.getElementById('cartThumb').innerHTML = renderMedMedia(firstMed, 'w-7 h-7');
+
+      const itemLabel = totals.count === 1 ? '1 Item' : `${totals.count} Items`;
+      const estStr = totals.totalNet > 0 ? ` · Est. ₹${Math.round(totals.totalNet)}` : '';
+      document.getElementById('cartSubtext').textContent = `${itemLabel}${estStr}`;
+    }
+
+    /* =========================================================================
+       6. INTERACTIONS (Search, Category Filter, Select, Stepper)
+    ========================================================================= */
+    function setActiveMember(id) {
+      activeMember = id;
+      triggerHaptic(6);
+      renderAll();
+      requestAnimationFrame(() => {
+        const btn = document.querySelector(`[data-member-pill="${id}"]`);
+        if (btn) btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      });
+    }
+
+    function toggleSearchBar() {
+      const wrap = document.getElementById('searchWrap');
+      const isHidden = wrap.classList.contains('hidden');
+      wrap.classList.toggle('hidden');
+      if (isHidden) {
+        wrap.classList.remove('search-drawer-enter');
+        void wrap.offsetWidth;
+        wrap.classList.add('search-drawer-enter');
+        setTimeout(() => document.getElementById('searchInput').focus(), 60);
+      } else {
+        clearSearch();
+      }
+    }
+
+    function handleSearchInput(val) {
+      searchQuery = val;
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !val);
+      if (_searchRafId) cancelAnimationFrame(_searchRafId);
+      _searchRafId = requestAnimationFrame(() => {
+        _searchRafId = null;
+        renderMedicineList();
+      });
+    }
+
+    function clearSearch() {
+      searchQuery = '';
+      if (_searchRafId) {
+        cancelAnimationFrame(_searchRafId);
+        _searchRafId = null;
+      }
+      const inp = document.getElementById('searchInput');
+      if (inp) inp.value = '';
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderMedicineList();
+    }
+
+    function clearSearch() {
+      searchQuery = '';
+      const inp = document.getElementById('searchInput');
+      if (inp) inp.value = '';
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      renderMedicineList();
+    }
+
+    function toggleMedicine(id) {
+      const med = data.medicines.find(m => m.id === id);
+      if (!med) return;
+      med.selected = !med.selected;
+      if (!med.selected) med.customPaid = '';
+      lastAnimatedMedId = med.selected ? id : null;
+      grandPaidOverride = '';
+      triggerHaptic(8);
+      saveData();
+      renderAll();
+      if (med.selected) {
+        requestAnimationFrame(() => flyMedicineToCart(id));
+      }
+    }
+
+    function adjustQty(id, delta) {
+      const med = data.medicines.find(m => m.id === id);
+      if (!med) return;
+      const nextQty = Math.min(30, Math.max(1, (Number(med.qty) || 1) + delta));
+      if (nextQty === med.qty && med.selected) return;
+      med.qty = nextQty;
+      med.selected = true;
+      med.customPaid = '';
+      grandPaidOverride = '';
+      triggerHaptic(6);
+      saveData();
+
+      const qtyEl = document.getElementById(`medQty_${id}`);
+      const estEl = document.getElementById(`medEst_${id}`);
+      if (qtyEl && estEl) {
+        const c = calcMedPricing(med);
+        qtyEl.textContent = `${c.qty} ${pluralizeUnit(med.unit, c.qty)}`;
+        qtyEl.classList.remove('qty-soft-pop');
+        void qtyEl.offsetWidth;
+        qtyEl.classList.add('qty-soft-pop');
+        estEl.innerHTML = formatSelectedEstHtml(c);
+        renderFloatingCart();
+        if (delta > 0) {
+          flyMedicineToCart(id);
+        } else {
+          pulseFloatingCart();
+        }
+      } else {
+        renderAll();
+      }
+    }
+
+    function clearAllSelected() {
+      data.medicines.forEach(m => {
+        m.selected = false;
+        m.customPaid = '';
+      });
+      grandPaidOverride = '';
+      saveData();
+      renderAll();
+      closeModal('reviewModal');
+      showToast('Cart Cleared', 'All selections have been reset', 'info');
+    }
+
+    /* =========================================================================
+       7. REVIEW CART, WHATSAPP FORMAT & A4 PDF EXPORT
+    ========================================================================= */
+    function openReviewModal() {
+      const totals = calcCartTotals();
+      if (totals.count === 0) {
+        showToast('Cart is Empty', 'Tap medicines to add them to your order', 'info');
+        return;
+      }
+      renderReviewModalContent();
+      const body = document.getElementById('reviewBody');
+      if (body) body.scrollTop = 0;
+      openModal('reviewModal');
+    }
+
+    function buildWhatsAppMessage() {
+      const selected = data.medicines.filter(m => m.selected);
+      const dateStr = formatDateDDMMYYYY(todayISO());
+      const lines = [
+        '*MEDICINE ORDER LIST*',
+        `Date: ${dateStr}`,
+        '─────────────────'
+      ];
+
+      if (waGroupByMember) {
+        data.members.forEach(member => {
+          const group = selected.filter(m => m.memberId === member.id);
+          if (group.length === 0) return;
+          lines.push(`*${member.name.toUpperCase()}*`);
+          group.forEach((m, i) => {
+            const qty = Math.max(1, Number(m.qty) || 1);
+            lines.push(`${i + 1}. *${m.name}*  —  ${qty} ${pluralizeUnit(m.unit, qty)}`);
+          });
+          lines.push('');
+        });
+        if (lines[lines.length - 1] === '') lines.pop();
+      } else {
+        selected.forEach((m, idx) => {
+          const qty = Math.max(1, Number(m.qty) || 1);
+          lines.push(`${idx + 1}. *${m.name}*  —  ${qty} ${pluralizeUnit(m.unit, qty)}`);
+        });
+      }
+
+      lines.push('─────────────────');
+      lines.push(`Total Items: *${selected.length}*`);
+      return lines.join('\n');
+    }
+
+    function renderReviewModalContent() {
+      const totals = calcCartTotals();
+      const body = document.getElementById('reviewBody');
+      const waText = buildWhatsAppMessage();
+
+      body.innerHTML = `
+        <div class="flex items-center justify-between px-0.5">
+          <div class="text-[12px] font-extrabold uppercase tracking-[0.08em] text-slate-500">
+            Selected Medicines (${totals.count})
+          </div>
+          <button type="button" onclick="clearAllSelected()" class="text-[12.5px] font-bold text-red-600 hover:underline">
+            Clear All
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          ${totals.selected.map(m => {
+            const c = calcMedPricing(m);
+            const showDisc = c.hasMrp && c.effDisc > 0.05;
+            return `
+              <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 flex items-center justify-between gap-2.5">
+                <div class="min-w-0 flex-1">
+                  <div class="text-[14.5px] font-bold tracking-[-0.015em] text-slate-900 leading-snug break-words">
+                    ${escapeHtml(m.name)} <span class="text-[#0C831F] font-extrabold">× ${c.qty}</span>
+                  </div>
+                  <div class="text-[12px] font-medium text-slate-500 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-tight">
+                    <span>${escapeHtml(getMemberName(m.memberId))}</span>
+                    <span class="text-slate-300">•</span>
+                    <span>${c.qty} ${pluralizeUnit(m.unit, c.qty)}</span>
+                    ${c.hasMrp ? `<span class="text-slate-300">•</span><span class="tabular-nums">MRP ₹${formatRupee(c.lineMrp)}</span>` : ''}
+                  </div>
+                  <div id="discBadge_${m.id}" class="mt-1.5 ${showDisc ? '' : 'hidden'}">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-green-50 border border-[#0C831F]/15 text-[#0C831F] text-[11px] font-extrabold tabular-nums leading-none">
+                      ${c.effDisc.toFixed(1)}% off
+                    </span>
+                  </div>
+                </div>
+
+                <div class="shrink-0 flex flex-col items-end">
+                  <div class="text-[10px] font-bold uppercase tracking-[0.06em] text-slate-400 mb-1 pr-0.5 leading-none">Paid ₹</div>
+                  <input type="number" step="0.01" min="0"
+                    value="${m.customPaid !== '' ? m.customPaid : (c.hasMrp ? c.lineNet.toFixed(2) : '')}"
+                    placeholder="—"
+                    oninput="handleItemPaidInput('${m.id}', this.value)"
+                    class="w-[84px] px-2.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-right text-[15.5px] font-extrabold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#0C831F]/30 focus:border-[#0C831F]" />
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 space-y-2.5">
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <span class="text-[13.5px] font-bold text-slate-700">Include MRP &amp; Estimate in PDF</span>
+            <input type="checkbox" ${pdfIncludePrice ? 'checked' : ''} onchange="pdfIncludePrice = this.checked"
+              class="w-5 h-5 accent-[#0C831F] rounded" />
+          </label>
+          <div class="border-t border-slate-100"></div>
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <span class="text-[13.5px] font-bold text-slate-700">Include Category in PDF</span>
+            <input type="checkbox" ${pdfIncludeMember ? 'checked' : ''} onchange="pdfIncludeMember = this.checked"
+              class="w-5 h-5 accent-[#0C831F] rounded" />
+          </label>
+          <div class="border-t border-slate-100"></div>
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <span class="text-[13.5px] font-bold text-slate-700">Group WhatsApp list by category</span>
+            <input type="checkbox" ${waGroupByMember ? 'checked' : ''} onchange="toggleWaGrouping(this.checked)"
+              class="w-5 h-5 accent-[#0C831F] rounded" />
+          </label>
+        </div>
+
+        <details class="rounded-2xl bg-white border border-slate-200/90 overflow-hidden">
+          <summary class="px-4 py-3 text-[13px] font-bold text-slate-700 cursor-pointer select-none flex items-center justify-between">
+            <span>Preview WhatsApp Message</span>
+            <span class="text-slate-400 text-xs">Tap to view</span>
+          </summary>
+          <pre id="waPreviewPre" class="px-4 pb-3.5 pt-1 text-[12.5px] font-mono text-slate-700 whitespace-pre-wrap leading-relaxed border-t border-slate-100 bg-slate-50/70">${escapeHtml(waText)}</pre>
+        </details>
+      `;
+
+      updateReviewSummaryAndLinks();
+    }
+
+    function updateReviewSummaryAndLinks() {
+      const totals = calcCartTotals();
+      const bar = document.getElementById('reviewSummaryBar');
+      if (bar) {
+        bar.innerHTML = `
+          <div class="space-y-1">
+            <div class="text-[12.5px] font-semibold text-slate-500 tabular-nums leading-none">
+              Total MRP <span class="font-bold text-slate-800 ml-1">₹${formatRupee(totals.totalMrp)}</span>
+            </div>
+            ${totals.saved > 0 ? `
+              <div class="text-[12.5px] font-bold text-[#0C831F] tabular-nums leading-none">
+                You Save <span class="font-extrabold ml-1">₹${formatRupee(totals.saved)}</span> <span class="text-[11.5px] font-semibold opacity-90">(${totals.discPct.toFixed(1)}%)</span>
+              </div>
+            ` : ''}
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[10.5px] font-bold uppercase tracking-[0.07em] text-slate-400 leading-none">Est. Payable</div>
+            <div class="text-[22px] font-black tracking-[-0.02em] text-[#0C831F] tabular-nums leading-tight mt-0.5">₹${formatRupee(totals.totalNet)}</div>
+          </div>
+        `;
+      }
+
+      const waText = buildWhatsAppMessage();
+      const pre = document.getElementById('waPreviewPre');
+      if (pre) pre.textContent = waText;
+
+      const waBtn = document.getElementById('whatsappSendBtn');
+      if (waBtn) {
+        waBtn.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`;
+      }
+    }
+
+    function handleItemPaidInput(medId, val) {
+      const med = data.medicines.find(m => m.id === medId);
+      if (!med) return;
+      if (val === '') {
+        med.customPaid = '';
+      } else {
+        const parsed = Number(val);
+        med.customPaid = isFinite(parsed) ? Math.max(0, parsed) : '';
+      }
+      grandPaidOverride = '';
+      saveData();
+
+      const c = calcMedPricing(med);
+      const badgeWrap = document.getElementById(`discBadge_${med.id}`);
+      if (badgeWrap) {
+        const showDisc = c.hasMrp && c.effDisc > 0.05;
+        badgeWrap.classList.toggle('hidden', !showDisc);
+        if (showDisc) {
+          badgeWrap.innerHTML = `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-green-50 border border-[#0C831F]/15 text-[#0C831F] text-[11px] font-extrabold tabular-nums leading-none">${c.effDisc.toFixed(1)}% off</span>`;
+        }
+      }
+
+      const bgEst = document.getElementById(`medEst_${med.id}`);
+      if (bgEst) {
+        bgEst.innerHTML = formatSelectedEstHtml(c);
+      }
+
+      updateReviewSummaryAndLinks();
+      renderFloatingCart();
+    }
+
+    function toggleWaGrouping(checked) {
+      waGroupByMember = Boolean(checked);
+      updateReviewSummaryAndLinks();
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '0';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus({ preventScroll: true });
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function handleWhatsAppClick(e) {
+      const waText = buildWhatsAppMessage();
+      const waBtn = document.getElementById('whatsappSendBtn');
+      if (waBtn) {
+        waBtn.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`;
+      }
+      copyTextToClipboard(waText);
+      showToast('Opening WhatsApp', 'Order list also copied as backup', 'success');
+    }
+
+    function copyOrderList() {
+      const waText = buildWhatsAppMessage();
+      const copied = copyTextToClipboard(waText);
+      if (copied) {
+        showToast('List Copied', 'Ready to paste in WhatsApp or Messages', 'success');
+      } else {
+        showToast('Copy Failed', 'Please select text from preview', 'error');
+      }
+    }
+
+    function generateModernLogoDataURL() {
+      if (_cachedLogoDataUrl) return _cachedLogoDataUrl;
+
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const s = size / 48;
+
+      const drawRoundRect = (x, y, w, h, r) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      };
+
+      const bgGrad = ctx.createLinearGradient(4 * s, 2 * s, 44 * s, 46 * s);
+      bgGrad.addColorStop(0, '#10B981');
+      bgGrad.addColorStop(0.52, '#0C831F');
+      bgGrad.addColorStop(1, '#064E3B');
+      drawRoundRect(0, 0, size, size, 13 * s);
+      ctx.fillStyle = bgGrad;
+      ctx.fill();
+
+      ctx.save();
+      drawRoundRect(0, 0, size, size, 13 * s);
+      ctx.clip();
+      const bloom = ctx.createRadialGradient(12 * s, 10 * s, 0, 12 * s, 10 * s, 30 * s);
+      bloom.addColorStop(0, 'rgba(255,255,255,0.22)');
+      bloom.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = bloom;
+      ctx.fillRect(0, 0, size, size);
+      ctx.restore();
+
+      drawRoundRect(0.9 * s, 0.9 * s, 46.2 * s, 46.2 * s, 12.1 * s);
+      ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+      ctx.lineWidth = 1.2 * s;
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(13 * s, 13 * s);
+      ctx.fillStyle = 'rgba(4, 51, 22, 0.28)';
+      drawRoundRect(-1.5 * s, -3.6 * s, 3 * s, 8.4 * s, 1.5 * s);
+      ctx.fill();
+      drawRoundRect(-4.2 * s, -0.9 * s, 8.4 * s, 3 * s, 1.5 * s);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      drawRoundRect(-1.5 * s, -4.2 * s, 3 * s, 8.4 * s, 1.5 * s);
+      ctx.fill();
+      drawRoundRect(-4.2 * s, -1.5 * s, 8.4 * s, 3 * s, 1.5 * s);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(25.5 * s, 27.3 * s);
+      ctx.rotate(-Math.PI / 4);
+      ctx.fillStyle = 'rgba(3, 45, 18, 0.34)';
+      drawRoundRect(-12.5 * s, -6.2 * s, 25 * s, 12.4 * s, 6.2 * s);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(25.5 * s, 25.5 * s);
+      ctx.rotate(-Math.PI / 4);
+
+      ctx.save();
+      drawRoundRect(-12.5 * s, -6.2 * s, 25 * s, 12.4 * s, 6.2 * s);
+      ctx.clip();
+
+      const goldGrad = ctx.createLinearGradient(-12.5 * s, -6.2 * s, 0, 6.2 * s);
+      goldGrad.addColorStop(0, '#FEF08A');
+      goldGrad.addColorStop(0.55, '#F8CB46');
+      goldGrad.addColorStop(1, '#D97706');
+      ctx.fillStyle = goldGrad;
+      ctx.fillRect(-12.5 * s, -6.2 * s, 12.5 * s, 12.4 * s);
+
+      const whiteGrad = ctx.createLinearGradient(0, -6.2 * s, 12.5 * s, 6.2 * s);
+      whiteGrad.addColorStop(0, '#FFFFFF');
+      whiteGrad.addColorStop(1, '#DCE6EC');
+      ctx.fillStyle = whiteGrad;
+      ctx.fillRect(0, -6.2 * s, 12.5 * s, 12.4 * s);
+
+      ctx.beginPath();
+      ctx.moveTo(0, -6.2 * s);
+      ctx.lineTo(0, 6.2 * s);
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+      ctx.lineWidth = 0.9 * s;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.moveTo(-8.2 * s, -3.1 * s);
+      ctx.lineTo(8.2 * s, -3.1 * s);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.lineWidth = 1.9 * s;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+
+      _cachedLogoDataUrl = canvas.toDataURL('image/png');
+      return _cachedLogoDataUrl;
+    }
+
+    function applyAppLogoIcons() {
+      try {
+        const logoPng = generateModernLogoDataURL();
+        const appleLink = document.getElementById('appleTouchIcon');
+        if (appleLink) appleLink.href = logoPng;
+
+        const svgEl = document.getElementById('headerBrandLogoSvg');
+        const favLink = document.getElementById('appFavicon');
+        if (svgEl && favLink) {
+          const svgMarkup = new XMLSerializer().serializeToString(svgEl);
+          favLink.href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+        }
+      } catch (e) {}
+    }
+
+    function exportOrderPDF() {
+      if (_actionLock) return;
+      const totals = calcCartTotals();
+      if (totals.count === 0) return;
+
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF Unavailable', 'Check internet connection to load PDF engine', 'error');
+        return;
+      }
+
+      _actionLock = true;
+      setTimeout(() => { _actionLock = false; }, 800);
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        const margin = 12;
+        const contentW = pageW - margin * 2;
+
+        doc.setFillColor(12, 131, 31);
+        doc.rect(0, 0, pageW, 3.2, 'F');
+
+        const logoPng = generateModernLogoDataURL();
+        doc.addImage(logoPng, 'PNG', margin, 11.5, 12.5, 12.5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(17.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Med', margin + 15.5, 17.6);
+        const medW = doc.getTextWidth('Med');
+        doc.setTextColor(12, 131, 31);
+        doc.text('Track', margin + 15.5 + medW, 17.6);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.8);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Medicine Order & Refill Checklist', margin + 15.5, 22.6);
+
+        const infoW = 54;
+        const infoX = pageW - margin - infoW;
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.3);
+        doc.roundedRect(infoX, 11.5, infoW, 12.5, 2.2, 2.2, 'FD');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.6);
+        doc.setTextColor(15, 23, 42);
+        doc.text(`Date: ${formatDateDDMMYYYY(todayISO())}`, pageW - margin - 3.5, 16.5, { align: 'right' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.4);
+        doc.setTextColor(71, 85, 105);
+        doc.text(`Total Items: ${totals.count}`, pageW - margin - 3.5, 21.3, { align: 'right' });
+
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.35);
+        doc.line(margin, 28.5, pageW - margin, 28.5);
+
+        let y = 34;
+
+        const drawTableHeader = () => {
+          doc.setFillColor(15, 23, 42);
+          doc.roundedRect(margin, y, contentW, 9.5, 2, 2, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8);
+          doc.setTextColor(255, 255, 255);
+
+          if (pdfIncludePrice && pdfIncludeMember) {
+            doc.text('#', margin + 2.8, y + 6.1);
+            doc.text('MEDICINE NAME', margin + 9.5, y + 6.1);
+            doc.text('CATEGORY', margin + 70, y + 6.1);
+            doc.text('QTY', margin + 96, y + 6.1);
+            doc.text('UNIT MRP', margin + 136, y + 6.1, { align: 'right' });
+            doc.text('TOTAL MRP', margin + 160, y + 6.1, { align: 'right' });
+            doc.text('EST. NET', pageW - margin - 2.5, y + 6.1, { align: 'right' });
+          } else if (pdfIncludePrice && !pdfIncludeMember) {
+            doc.text('#', margin + 2.8, y + 6.1);
+            doc.text('MEDICINE NAME', margin + 10, y + 6.1);
+            doc.text('QTY', margin + 95, y + 6.1);
+            doc.text('UNIT MRP', margin + 136, y + 6.1, { align: 'right' });
+            doc.text('TOTAL MRP', margin + 160, y + 6.1, { align: 'right' });
+            doc.text('EST. NET', pageW - margin - 2.5, y + 6.1, { align: 'right' });
+          } else if (!pdfIncludePrice && pdfIncludeMember) {
+            doc.text('#', margin + 3, y + 6.1);
+            doc.text('MEDICINE NAME', margin + 11, y + 6.1);
+            doc.text('CATEGORY', margin + 110, y + 6.1);
+            doc.text('QUANTITY', margin + 144, y + 6.1);
+            doc.text('DONE', pageW - margin - 3, y + 6.1, { align: 'right' });
+          } else {
+            doc.text('#', margin + 3, y + 6.1);
+            doc.text('MEDICINE NAME', margin + 11, y + 6.1);
+            doc.text('QUANTITY', margin + 140, y + 6.1);
+            doc.text('DONE', pageW - margin - 3, y + 6.1, { align: 'right' });
+          }
+          y += 11.5;
+        };
+
+        drawTableHeader();
+
+        totals.selected.forEach((m, idx) => {
+          const c = calcMedPricing(m);
+          const nameMaxW = pdfIncludePrice
+            ? (pdfIncludeMember ? 57 : 81)
+            : (pdfIncludeMember ? 95 : 124);
+          const memberMaxW = pdfIncludePrice ? 23 : 30;
+          const memberLabel = getMemberName(m.memberId);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.8);
+          const wrappedName = doc.splitTextToSize(m.name, nameMaxW);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.3);
+          const wrappedMember = pdfIncludeMember ? doc.splitTextToSize(memberLabel, memberMaxW) : [];
+
+          const maxLines = Math.max(wrappedName.length, wrappedMember.length || 1);
+          const rowH = Math.max(11.5, maxLines * 4.5 + 6.5);
+
+          if (y + rowH > pageH - 42) {
+            doc.addPage();
+            doc.setFillColor(12, 131, 31);
+            doc.rect(0, 0, pageW, 3.2, 'F');
+            y = 16;
+            drawTableHeader();
+          }
+
+          if (idx % 2 === 1) {
+            doc.setFillColor(248, 250, 252);
+            doc.rect(margin, y - 0.5, contentW, rowH, 'F');
+          }
+
+          const midY = y + rowH / 2 + 1;
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.3);
+          doc.setTextColor(148, 163, 184);
+          doc.text(String(idx + 1), margin + 2.8, midY);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8.8);
+          doc.setTextColor(15, 23, 42);
+          const nameStartY = y + (rowH - wrappedName.length * 4.2) / 2 + 3.1;
+          const nameX = pdfIncludePrice ? (pdfIncludeMember ? margin + 9.5 : margin + 10) : margin + 11;
+          doc.text(wrappedName, nameX, nameStartY);
+
+          const qtyLabel = `${c.qty} ${pluralizeUnit(m.unit, c.qty)}`;
+
+          if (pdfIncludePrice) {
+            if (pdfIncludeMember) {
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(8.3);
+              doc.setTextColor(71, 85, 105);
+              const memStartY = y + (rowH - wrappedMember.length * 4.1) / 2 + 3.1;
+              doc.text(wrappedMember, margin + 70, memStartY);
+            }
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.3);
+            doc.setTextColor(30, 41, 59);
+            doc.text(qtyLabel, margin + (pdfIncludeMember ? 96 : 95), midY);
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.4);
+            doc.setTextColor(71, 85, 105);
+            doc.text(c.hasMrp ? `Rs. ${formatRupee(c.unitMrp)}` : '-', margin + 136, midY, { align: 'right' });
+            doc.text(c.hasMrp ? `Rs. ${formatRupee(c.lineMrp)}` : '-', margin + 160, midY, { align: 'right' });
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.8);
+            doc.setTextColor(12, 131, 31);
+            doc.text(c.lineNet > 0 ? `Rs. ${formatRupee(c.lineNet)}` : '-', pageW - margin - 2.5, midY, { align: 'right' });
+          } else {
+            if (pdfIncludeMember) {
+              doc.setFont('helvetica', 'normal');
+              doc.setFontSize(8.3);
+              doc.setTextColor(71, 85, 105);
+              const memStartY = y + (rowH - wrappedMember.length * 4.1) / 2 + 3.1;
+              doc.text(wrappedMember, margin + 110, memStartY);
+            }
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.6);
+            doc.setTextColor(15, 23, 42);
+            doc.text(qtyLabel, margin + (pdfIncludeMember ? 144 : 140), midY);
+
+            doc.setDrawColor(148, 163, 184);
+            doc.setLineWidth(0.35);
+            doc.roundedRect(pageW - margin - 8.5, y + rowH / 2 - 2.3, 4.6, 4.6, 0.8, 0.8);
+          }
+
+          doc.setDrawColor(232, 238, 244);
+          doc.setLineWidth(0.25);
+          doc.line(margin, y + rowH - 0.5, pageW - margin, y + rowH - 0.5);
+
+          y += rowH;
+        });
+
+        if (pdfIncludePrice) {
+          if (y + 34 > pageH - 22) {
+            doc.addPage();
+            doc.setFillColor(12, 131, 31);
+            doc.rect(0, 0, pageW, 3.2, 'F');
+            y = 18;
+          }
+          y += 6;
+          const boxW = 86;
+          const boxX = pageW - margin - boxW;
+
+          doc.setFillColor(242, 253, 245);
+          doc.setDrawColor(12, 131, 31);
+          doc.setLineWidth(0.4);
+          doc.roundedRect(boxX, y, boxW, 28, 3, 3, 'FD');
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9);
+          doc.setTextColor(71, 85, 105);
+          doc.text('Total MRP', boxX + 5.5, y + 7.5);
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(30, 41, 59);
+          doc.text(`Rs. ${formatRupee(totals.totalMrp)}`, boxX + boxW - 5.5, y + 7.5, { align: 'right' });
+
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(71, 85, 105);
+          doc.text(`Savings (${totals.discPct.toFixed(1)}%)`, boxX + 5.5, y + 13.8);
+          doc.setFont('helvetica', 'bold');
+          doc.setTextColor(12, 131, 31);
+          doc.text(`- Rs. ${formatRupee(totals.saved)}`, boxX + boxW - 5.5, y + 13.8, { align: 'right' });
+
+          doc.setDrawColor(187, 247, 208);
+          doc.setLineWidth(0.35);
+          doc.line(boxX + 5, y + 17.5, boxX + boxW - 5, y + 17.5);
+
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(10.8);
+          doc.setTextColor(15, 23, 42);
+          doc.text('Est. Payable', boxX + 5.5, y + 23.8);
+          doc.setTextColor(12, 131, 31);
+          doc.text(`Rs. ${formatRupee(totals.totalNet)}`, boxX + boxW - 5.5, y + 23.8, { align: 'right' });
+        }
+
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let p = 1; p <= totalPages; p++) {
+          doc.setPage(p);
+          doc.setDrawColor(226, 232, 240);
+          doc.setLineWidth(0.3);
+          doc.line(margin, pageH - 14, pageW - margin, pageH - 14);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.2);
+          doc.setTextColor(100, 116, 139);
+          doc.text('MedTrack · App Developed by Sirajul Islam', margin, pageH - 8.8);
+          doc.text(`Page ${p} of ${totalPages}`, pageW - margin, pageH - 8.8, { align: 'right' });
+        }
+
+        doc.save(`MedTrack_Order_${todayISO()}.pdf`);
+        showToast('PDF Downloaded', 'Clean A4 order list saved', 'success');
+      } catch (err) {
+        showToast('PDF Error', 'Could not generate PDF', 'error');
+      }
+    }
+
+    function savePurchaseToHistory() {
+      if (_actionLock) return;
+      const totals = calcCartTotals();
+      if (totals.count === 0) return;
+
+      _actionLock = true;
+      setTimeout(() => { _actionLock = false; }, 600);
+
+      const byMember = {};
+      totals.selected.forEach(m => {
+        const c = calcMedPricing(m);
+        const mName = getMemberName(m.memberId);
+        byMember[mName] = (byMember[mName] || 0) + c.lineNet;
+      });
+
+      const entry = {
+        id: 'hist_' + Date.now(),
+        date: todayISO(),
+        itemCount: totals.count,
+        totalMrp: Number(totals.totalMrp.toFixed(2)),
+        totalPaid: Number(totals.totalNet.toFixed(2)),
+        saved: Number(totals.saved.toFixed(2)),
+        byMember,
+        items: totals.selected.map(m => ({
+          name: m.name,
+          member: getMemberName(m.memberId),
+          qty: m.qty,
+          unit: m.unit
+        }))
+      };
+
+      data.history.unshift(entry);
+      data.medicines.forEach(m => {
+        m.selected = false;
+        m.customPaid = '';
+      });
+      grandPaidOverride = '';
+      flushSaveDataNow();
+      renderAll();
+      closeModal('reviewModal');
+      showToast('Purchase Saved', `₹${formatRupee(entry.totalPaid)} logged to yearly bills`, 'success');
+    }
+
+    /* =========================================================================
+       8. ADD / EDIT MEDICINE FORM & 108 ICON PICKER
+    ========================================================================= */
+    function populateMemberSelect(selectedId) {
+      const sel = document.getElementById('fMedMember');
+      sel.innerHTML = data.members.map(m =>
+        `<option value="${m.id}" ${m.id === selectedId ? 'selected' : ''}>${escapeHtml(m.name)}</option>`
+      ).join('');
+    }
+
+    function openAddMedicineModal(preMemberId = '') {
+      document.getElementById('medFormTitle').textContent = 'Add Medicine';
+      document.getElementById('fMedId').value = '';
+      document.getElementById('fMedName').value = '';
+      document.getElementById('fMedMrp').value = '';
+      document.getElementById('fMedQty').value = '1';
+      document.getElementById('fMedUnit').value = 'strip';
+      document.getElementById('fMedSlot').value = 'Morning';
+      document.getElementById('fMedNote').value = 'After food';
+      document.getElementById('fMedPhotoInput').value = '';
+      document.getElementById('deleteMedBtn').classList.add('hidden');
+      document.getElementById('dupWarningBox').classList.add('hidden');
+
+      const defaultMem = preMemberId || (activeMember !== 'all' ? activeMember : (data.members[0]?.id || ''));
+      populateMemberSelect(defaultMem);
+
+      formSelectedIconId = 'tab_0';
+      formPhotoData = '';
+      activeIconCat = 'Tablets';
+      renderIconPicker();
+      updateFormIconPreview();
+      const formEl = document.getElementById('medForm');
+      if (formEl) formEl.scrollTop = 0;
+      openModal('medFormModal');
+    }
+
+    function openEditMedicineModal(medId) {
+      const med = data.medicines.find(m => m.id === medId);
+      if (!med) return;
+
+      document.getElementById('medFormTitle').textContent = 'Edit Medicine';
+      document.getElementById('fMedId').value = med.id;
+      document.getElementById('fMedName').value = med.name;
+      document.getElementById('fMedMrp').value = med.mrp !== '' ? med.mrp : '';
+      document.getElementById('fMedQty').value = med.qty || 1;
+      document.getElementById('fMedUnit').value = med.unit || 'strip';
+      document.getElementById('fMedSlot').value = med.slot || 'Morning';
+      document.getElementById('fMedNote').value = med.note || '';
+      document.getElementById('fMedPhotoInput').value = '';
+      document.getElementById('deleteMedBtn').classList.remove('hidden');
+      document.getElementById('dupWarningBox').classList.add('hidden');
+
+      populateMemberSelect(med.memberId);
+
+      formSelectedIconId = med.iconId || 'tab_0';
+      formPhotoData = med.photo || '';
+      const foundIcon = ICON_LIST.find(i => i.id === formSelectedIconId);
+      activeIconCat = foundIcon ? foundIcon.cat : 'Tablets';
+      renderIconPicker();
+      updateFormIconPreview();
+      const formEl = document.getElementById('medForm');
+      if (formEl) formEl.scrollTop = 0;
+      openModal('medFormModal');
+    }
+
+    function checkDuplicateWarning() {
+      const editId = document.getElementById('fMedId').value;
+      const name = document.getElementById('fMedName').value.trim().toLowerCase();
+      const memberId = document.getElementById('fMedMember').value;
+      const box = document.getElementById('dupWarningBox');
+
+      if (!name) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const match = data.medicines.find(m =>
+        m.id !== editId &&
+        m.memberId === memberId &&
+        m.name.trim().toLowerCase() === name
+      );
+
+      if (match) {
+        box.classList.remove('hidden');
+        document.getElementById('dupEditBtn').onclick = () => openEditMedicineModal(match.id);
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function renderIconPicker() {
+      const tabs = document.getElementById('iconCatTabs');
+      tabs.innerHTML = ICON_CATEGORIES.map(cat => `
+        <button type="button" onclick="selectIconCategory('${cat}')"
+          class="shrink-0 px-3 py-1.5 rounded-xl text-[12px] font-bold transition-all ${
+            activeIconCat === cat ? 'bg-[#0C831F] text-white' : 'bg-slate-100 text-slate-600'
+          }">
+          ${cat}
+        </button>
+      `).join('');
+
+      const grid = document.getElementById('iconPickerGrid');
+      const items = ICON_LIST.filter(i => i.cat === activeIconCat);
+      grid.innerHTML = items.map(i => {
+        const isSel = !formPhotoData && formSelectedIconId === i.id;
+        return `
+          <button type="button" onclick="pickFormIcon('${i.id}')"
+            class="aspect-square rounded-xl flex items-center justify-center border transition-all ${
+              isSel ? 'bg-green-50 border-[#0C831F] ring-2 ring-[#0C831F]/25' : 'bg-slate-50 border-slate-200 hover:bg-white'
+            }">
+            ${renderIconSVG(i.id, 'w-8 h-8')}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectIconCategory(cat) {
+      activeIconCat = cat;
+      renderIconPicker();
+    }
+
+    function pickFormIcon(id) {
+      formSelectedIconId = id;
+      formPhotoData = '';
+      renderIconPicker();
+      updateFormIconPreview();
+    }
+
+    function updateFormIconPreview() {
+      const prev = document.getElementById('formIconPreview');
+      if (formPhotoData) {
+        prev.innerHTML = `<img src="${formPhotoData}" class="w-full h-full object-cover" alt="Preview" />`;
+      } else {
+        prev.innerHTML = renderIconSVG(formSelectedIconId, 'w-10 h-10');
+      }
+    }
+
+    function handlePhotoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Invalid File', 'Please select a valid image file', 'error');
+        e.target.value = '';
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        showToast('Image Too Large', 'Please choose an image under 10 MB', 'warning');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => {
+        showToast('Read Error', 'Could not read image file', 'error');
+      };
+      reader.onload = ev => {
+        const img = new Image();
+        img.onerror = () => {
+          showToast('Invalid Image', 'Please choose a valid photo file', 'error');
+        };
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxDim = 160;
+          let w = img.width;
+          let h = img.height;
+          if (w > h) {
+            if (w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+          } else {
+            if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          formPhotoData = canvas.toDataURL('image/jpeg', 0.78);
+          updateFormIconPreview();
+          renderIconPicker();
+          showToast('Photo Attached', 'Compressed cleanly for fast loading', 'success');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    }
+
+    function saveMedicineForm(e) {
+      e.preventDefault();
+      if (_actionLock) return;
+
+      const id = document.getElementById('fMedId').value;
+      const name = document.getElementById('fMedName').value.trim();
+      const memberId = document.getElementById('fMedMember').value;
+      const mrpRaw = document.getElementById('fMedMrp').value.trim();
+      const mrpParsed = Number(mrpRaw);
+      const mrp = (mrpRaw === '' || !isFinite(mrpParsed)) ? '' : Math.max(0, mrpParsed);
+      const qty = Math.min(30, Math.max(1, Math.round(Number(document.getElementById('fMedQty').value) || 1)));
+      const unit = document.getElementById('fMedUnit').value;
+      const slot = document.getElementById('fMedSlot').value;
+      const note = document.getElementById('fMedNote').value.trim();
+
+      if (!name) return;
+
+      _actionLock = true;
+      setTimeout(() => { _actionLock = false; }, 450);
+
+      if (id) {
+        const med = data.medicines.find(m => m.id === id);
+        if (med) {
+          const pricingChanged = String(med.mrp) !== String(mrp) || Number(med.qty) !== Number(qty);
+          med.name = name;
+          med.memberId = memberId;
+          med.mrp = mrp;
+          med.qty = qty;
+          med.unit = unit;
+          med.slot = slot;
+          med.note = note;
+          med.iconId = formSelectedIconId;
+          med.photo = formPhotoData;
+          if (pricingChanged) med.customPaid = '';
+        }
+        saveData();
+        renderAll();
+        if (!document.getElementById('settingsModal').classList.contains('hidden')) renderSettingsBody();
+        closeModal('medFormModal');
+        showToast('Medicine Updated', name, 'success');
+      } else {
+        const newMed = {
+          id: 'med_' + Date.now(),
+          memberId,
+          name,
+          mrp,
+          unit,
+          qty,
+          slot,
+          note,
+          iconId: formSelectedIconId,
+          photo: formPhotoData,
+          selected: false,
+          customPaid: ''
+        };
+        data.medicines.push(newMed);
+        saveData();
+        renderAll();
+        if (!document.getElementById('settingsModal').classList.contains('hidden')) renderSettingsBody();
+        closeModal('medFormModal');
+        showToast('Medicine Added', `${name} saved to ${getMemberName(memberId)}`, 'success');
+      }
+    }
+
+    function confirmDeleteCurrentMed() {
+      const id = document.getElementById('fMedId').value;
+      const med = data.medicines.find(m => m.id === id);
+      if (!med) return;
+      openConfirm(
+        'Delete Medicine?',
+        `Remove "${med.name}" permanently from your list?`,
+        () => {
+          data.medicines = data.medicines.filter(m => m.id !== id);
+          saveData();
+          renderAll();
+          if (!document.getElementById('settingsModal').classList.contains('hidden')) renderSettingsBody();
+          closeModal('medFormModal');
+          showToast('Medicine Deleted', med.name, 'error');
+        },
+        'Delete'
+      );
+    }
+
+    /* =========================================================================
+       9. YEARLY (12-MONTH) EXPENSE ANALYTICS DASHBOARD
+    ========================================================================= */
+    function openAnalyticsModal() {
+      renderAnalyticsModal();
+      const body = document.getElementById('analyticsBody');
+      if (body) body.scrollTop = 0;
+      openModal('analyticsModal');
+      // Auto-scroll 12-month chart so the currently running month is right in front
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const chartScroll = document.getElementById('analyticsChartScroll');
+          if (chartScroll) {
+            chartScroll.scrollLeft = chartScroll.scrollWidth;
+          }
+        });
+      });
+    }
+
+    function renderAnalyticsModal() {
+      const body = document.getElementById('analyticsBody');
+      const now = new Date();
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      // Build last 12 rolling months ending with current running month
+      const months = [];
+      for (let i = 11; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        months.push({
+          key,
+          label: monthNames[d.getMonth()],
+          yrShort: String(d.getFullYear()).slice(-2),
+          spend: 0,
+          saved: 0,
+          count: 0,
+          isCurrent: i === 0
+        });
+      }
+
+      const monthMap = {};
+      months.forEach(m => { monthMap[m.key] = m; });
+
+      let yearSpend = 0;
+      let yearSaved = 0;
+      const memberSpend = {};
+
+      data.history.forEach(h => {
+        const key = (h.date || '').slice(0, 7);
+        const bucket = monthMap[key];
+        if (bucket) {
+          bucket.spend += Number(h.totalPaid) || 0;
+          bucket.saved += Number(h.saved) || 0;
+          bucket.count += 1;
+          yearSpend += Number(h.totalPaid) || 0;
+          yearSaved += Number(h.saved) || 0;
+
+          if (h.byMember && typeof h.byMember === 'object') {
+            Object.entries(h.byMember).forEach(([mName, amt]) => {
+              memberSpend[mName] = (memberSpend[mName] || 0) + (Number(amt) || 0);
+            });
+          }
+        }
+      });
+
+      const currentMonth = months[months.length - 1];
+      const maxSpend = Math.max(1, ...months.map(m => m.spend));
+      const memberRows = Object.entries(memberSpend)
+        .filter(([, amt]) => amt > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+      body.innerHTML = `
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="p-3 rounded-2xl bg-white border border-slate-200/90">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">This Month</div>
+            <div class="text-[17px] font-black text-slate-900 tabular-nums mt-1 leading-tight">₹${Math.round(currentMonth.spend)}</div>
+            <div class="text-[11px] font-semibold text-[#0C831F] mt-0.5">${currentMonth.label} '${currentMonth.yrShort}</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-white border border-slate-200/90">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">12M Spend</div>
+            <div class="text-[17px] font-black text-slate-900 tabular-nums mt-1 leading-tight">₹${Math.round(yearSpend)}</div>
+            <div class="text-[11px] font-semibold text-slate-500 mt-0.5">Avg ₹${Math.round(yearSpend / 12)}/mo</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-green-50 border border-[#0C831F]/20">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-[#0C831F]">12M Saved</div>
+            <div class="text-[17px] font-black text-[#0C831F] tabular-nums mt-1 leading-tight">₹${Math.round(yearSaved)}</div>
+            <div class="text-[11px] font-semibold text-[#0C831F]/80 mt-0.5">${data.history.length} bills</div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-white border border-slate-200/90">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <div class="text-[14px] font-extrabold text-slate-900">Last 12 Months Spending</div>
+              <span class="px-2 py-0.5 rounded-full bg-green-50 border border-[#0C831F]/25 text-[#0C831F] text-[10.5px] font-extrabold leading-none">
+                ${currentMonth.label} '${currentMonth.yrShort}
+              </span>
+            </div>
+            <div class="text-[11px] font-semibold text-slate-400">← Swipe past</div>
+          </div>
+          <div id="analyticsChartScroll" class="overflow-x-auto no-scrollbar pb-1">
+            <div class="flex items-end gap-2 h-48 min-w-[460px] pt-5 pr-1">
+              ${months.map((m, idx) => {
+                const pct = m.spend > 0 ? Math.max(12, Math.round((m.spend / maxSpend) * 100)) : 5;
+                const barColor = m.isCurrent
+                  ? 'bg-gradient-to-t from-[#0C831F] to-[#16A34A] shadow-[0_4px_12px_rgba(12,131,31,0.32)]'
+                  : (m.spend > 0 ? 'bg-[#86EFAC]' : 'bg-slate-200');
+                return `
+                  <div class="flex-1 flex flex-col items-center h-full justify-end min-w-[36px] ${m.isCurrent ? 'bg-green-50/90 border border-[#0C831F]/25 rounded-xl px-1 py-1.5' : 'py-1.5'}">
+                    ${m.isCurrent ? `<span class="px-1.5 py-0.5 mb-1 rounded-full bg-[#0C831F] text-white text-[8.5px] font-extrabold uppercase tracking-wider leading-none">Now</span>` : ''}
+                    <div class="text-[9.5px] font-bold tabular-nums mb-1 ${m.isCurrent ? 'text-[#0C831F] font-extrabold' : (m.spend > 0 ? 'text-slate-700' : 'text-slate-300')}">
+                      ${m.spend > 0 ? '₹' + Math.round(m.spend) : '0'}
+                    </div>
+                    <div class="bar-grow w-full max-w-[26px] rounded-t-lg ${barColor}" style="height: ${pct}%; animation-delay: ${idx * 24}ms;"></div>
+                    <div class="text-[10.5px] font-bold mt-1.5 leading-none ${m.isCurrent ? 'text-[#0C831F] font-extrabold' : 'text-slate-500'}">${m.label}</div>
+                    <div class="text-[9px] font-medium text-slate-400 mt-0.5 leading-none">'${m.yrShort}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        ${memberRows.length > 0 ? `
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-2.5">
+            <div class="text-[14px] font-extrabold text-slate-900">Spend by Category (1 Year)</div>
+            ${memberRows.map(([name, amt]) => {
+              const share = yearSpend > 0 ? Math.round((amt / yearSpend) * 100) : 0;
+              return `
+                <div>
+                  <div class="flex justify-between text-[13px] font-bold text-slate-700 mb-1">
+                    <span>${escapeHtml(name)}</span>
+                    <span class="tabular-nums">₹${formatRupee(amt)} (${share}%)</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full rounded-full bg-[#0C831F]" style="width: ${share}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
+
+        <div class="space-y-2.5">
+          <div class="text-[13px] font-extrabold uppercase tracking-wider text-slate-500">
+            Saved Bills (${data.history.length})
+          </div>
+          ${data.history.length === 0 ? `
+            <div class="p-6 rounded-2xl bg-white border border-dashed border-slate-300 text-center text-[13.5px] font-medium text-slate-500">
+              No saved purchases yet. Select medicines and tap <strong>Purchased &amp; Save</strong> in the cart to track monthly spending.
+            </div>
+          ` : data.history.map(h => `
+            <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-[14.5px] font-extrabold text-slate-900">${formatDateDDMMYYYY(h.date)} · ${h.itemCount} items</div>
+                <div class="text-[12.5px] font-semibold text-slate-500 mt-0.5 tabular-nums">
+                  Paid ₹${formatRupee(h.totalPaid)} ${h.saved > 0 ? `<span class="text-[#0C831F]">(Saved ₹${formatRupee(h.saved)})</span>` : ''}
+                </div>
+              </div>
+              <button type="button" onclick="deleteHistoryEntry('${h.id}')"
+                class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-[12px] font-bold shrink-0">Delete</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function deleteHistoryEntry(id) {
+      openConfirm('Delete Bill Record?', 'Remove this bill from your yearly expense history?', () => {
+        data.history = data.history.filter(h => h.id !== id);
+        saveData();
+        renderAnalyticsModal();
+        showToast('Bill Deleted', 'History updated', 'error');
+      });
+    }
+
+    /* =========================================================================
+       10. SETTINGS & MANAGEMENT (Medicines, Categories, Preferences)
+    ========================================================================= */
+    function openSettingsModal(tab = 'medicines') {
+      activeSettingsTab = tab;
+      updateSettingsTabsUI();
+      renderSettingsBody();
+      openModal('settingsModal');
+    }
+
+    function switchSettingsTab(tab) {
+      activeSettingsTab = tab;
+      updateSettingsTabsUI();
+      renderSettingsBody();
+    }
+
+    function updateSettingsTabsUI() {
+      const map = { medicines: 'tabBtnMedicines', family: 'tabBtnFamily', prefs: 'tabBtnPrefs' };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (k === activeSettingsTab) {
+          el.className = 'py-2 rounded-xl text-[13px] font-extrabold bg-[#0C831F] text-white shadow-sm transition-all';
+        } else {
+          el.className = 'py-2 rounded-xl text-[13px] font-bold text-slate-600 hover:text-slate-900 transition-all';
+        }
+      });
+    }
+
+    function renderSettingsBody() {
+      const body = document.getElementById('settingsBody');
+
+      if (activeSettingsTab === 'medicines') {
+        body.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="text-[12.5px] font-extrabold uppercase tracking-wider text-slate-500">All Medicines (${data.medicines.length})</div>
+            <button type="button" onclick="openAddMedicineModal()" class="px-3.5 py-1.5 rounded-full glossy-green text-white text-[12.5px] font-bold">+ Add New</button>
+          </div>
+          <div class="space-y-2.5">
+            ${data.medicines.map(m => `
+              <div class="p-3 rounded-2xl bg-white border border-slate-200/90 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+                    ${renderMedMedia(m, 'w-8 h-8')}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-[14.5px] font-extrabold text-slate-900 leading-snug break-words">${escapeHtml(m.name)}</div>
+                    <div class="text-[12px] font-semibold text-slate-500 mt-0.5">
+                      ${escapeHtml(getMemberName(m.memberId))} · MRP ${m.mrp !== '' ? '₹' + formatRupee(m.mrp) : '—'}
+                    </div>
+                  </div>
+                </div>
+                <button type="button" onclick="openEditMedicineModal('${m.id}')"
+                  class="px-3.5 py-1.5 rounded-xl bg-green-50 border border-[#0C831F]/25 text-[#0C831F] text-[12.5px] font-bold shrink-0">Edit</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (activeSettingsTab === 'family') {
+        body.innerHTML = `
+          <form onsubmit="addFamilyMember(event)" class="flex gap-2">
+            <input id="newMemberInput" type="text" required placeholder="Add new category name..."
+              class="flex-1 px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-[16px] font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0C831F]/30 focus:border-[#0C831F]" />
+            <button type="submit" class="px-4 py-2.5 rounded-2xl glossy-green text-white font-bold text-[14px] shrink-0">Add</button>
+          </form>
+
+          <div class="space-y-2.5">
+            ${data.members.map(m => {
+              const count = data.medicines.filter(med => med.memberId === m.id).length;
+              return `
+                <div class="p-3.5 rounded-2xl bg-white border border-slate-200/90 flex items-center justify-between gap-2">
+                  <div class="flex-1 min-w-0">
+                    <input type="text" value="${escapeHtml(m.name)}"
+                      onchange="renameFamilyMember('${m.id}', this.value)"
+                      class="w-full text-[15px] font-extrabold text-slate-900 bg-transparent border-b border-transparent focus:border-[#0C831F] focus:outline-none pb-0.5" />
+                    <div class="text-[12px] font-semibold text-slate-400 mt-0.5">${count} medicines</div>
+                  </div>
+                  ${data.members.length > 1 ? `
+                    <button type="button" onclick="confirmDeleteMember('${m.id}')"
+                      class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-[12px] font-bold shrink-0">Remove</button>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        const curTheme = data.theme || 'system';
+        body.innerHTML = `
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
+            <div>
+              <div class="text-[15px] font-extrabold text-slate-900">Appearance</div>
+              <div class="text-[12px] font-medium text-slate-500 mt-0.5">Auto syncs automatically with your device theme</div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100">
+              <button type="button" onclick="setThemeMode('system')"
+                class="py-2 rounded-lg text-[12.5px] font-bold transition-all ${curTheme === 'system' ? 'bg-[#0C831F] text-white shadow-sm' : 'text-slate-600'}">
+                Auto
+              </button>
+              <button type="button" onclick="setThemeMode('light')"
+                class="py-2 rounded-lg text-[12.5px] font-bold transition-all ${curTheme === 'light' ? 'bg-[#0C831F] text-white shadow-sm' : 'text-slate-600'}">
+                Light
+              </button>
+              <button type="button" onclick="setThemeMode('dark')"
+                class="py-2 rounded-lg text-[12.5px] font-bold transition-all ${curTheme === 'dark' ? 'bg-[#0C831F] text-white shadow-sm' : 'text-slate-600'}">
+                Dark
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-[15px] font-extrabold text-slate-900">Default Discount (%)</div>
+              <div class="text-[12px] font-medium text-slate-500 mt-0.5">Applied automatically to estimated payable</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input type="number" min="0" max="90" step="0.5" value="${data.defaultDiscount}"
+                onchange="updateDefaultDiscount(this.value)"
+                class="w-20 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-right text-[16px] font-extrabold text-slate-900 tabular-nums focus:outline-none focus:border-[#0C831F]" />
+              <span class="text-[15px] font-bold text-slate-500">%</span>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
+            <div>
+              <div class="text-[15px] font-extrabold text-slate-900">Data Backup &amp; Restore</div>
+              <div class="text-[12px] font-medium text-slate-500 mt-0.5">Your data is saved 100% locally on your device</div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="exportBackupJSON()"
+                class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[13.5px]">Export JSON</button>
+              <label class="h-11 rounded-xl bg-green-50 border border-[#0C831F]/30 text-[#0C831F] font-bold text-[13.5px] flex items-center justify-center cursor-pointer">
+                Import JSON
+                <input type="file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-1.5">
+            <div class="text-[14.5px] font-extrabold text-slate-900">Install on iPhone Home Screen</div>
+            <p class="text-[12.5px] font-medium text-slate-600 leading-relaxed">
+              Open your live link in <strong>Safari</strong> → tap the <strong>Share (⬆️)</strong> button → tap <strong>Add to Home Screen</strong>.
+            </p>
+          </div>
+          <div class="pt-2 flex items-center justify-center gap-2 text-[12.5px] font-bold text-slate-400">
+            <img src="${generateModernLogoDataURL()}" alt="MedTrack" class="w-5 h-5 rounded-[6px] shadow-sm" />
+            <span>MedTrack · App Developed by <span class="text-slate-700">Sirajul Islam</span></span>
+          </div>
+        `;
+      }
+    }
+
+    function addFamilyMember(e) {
+      e.preventDefault();
+      const inp = document.getElementById('newMemberInput');
+      const name = inp.value.trim();
+      if (!name) return;
+      const exists = data.members.some(m => m.name.trim().toLowerCase() === name.toLowerCase());
+      if (exists) {
+        showToast('Already Exists', `"${name}" already exists in categories`, 'warning');
+        return;
+      }
+      data.members.push({ id: 'm_' + Date.now(), name });
+      inp.value = '';
+      saveData();
+      renderAll();
+      renderSettingsBody();
+      showToast('Category Added', name, 'success');
+    }
+
+    function renameFamilyMember(id, newName) {
+      const clean = newName.trim();
+      if (!clean) {
+        renderSettingsBody();
+        showToast('Name Required', 'Category name cannot be empty', 'warning');
+        return;
+      }
+      const dup = data.members.some(x => x.id !== id && x.name.trim().toLowerCase() === clean.toLowerCase());
+      if (dup) {
+        renderSettingsBody();
+        showToast('Duplicate Name', `"${clean}" already exists`, 'warning');
+        return;
+      }
+      const m = data.members.find(x => x.id === id);
+      if (!m) return;
+      const oldName = m.name;
+      m.name = clean;
+      if (oldName !== clean && Array.isArray(data.history)) {
+        data.history.forEach(h => {
+          if (h && h.byMember && Object.prototype.hasOwnProperty.call(h.byMember, oldName)) {
+            const prevAmt = Number(h.byMember[oldName]) || 0;
+            h.byMember[clean] = (Number(h.byMember[clean]) || 0) + prevAmt;
+            delete h.byMember[oldName];
+          }
+        });
+      }
+      saveData();
+      renderAll();
+      showToast('Category Renamed', clean, 'success');
+    }
+
+    function confirmDeleteMember(id) {
+      const m = data.members.find(x => x.id === id);
+      if (!m) return;
+      openConfirm(
+        `Remove ${m.name}?`,
+        `Medicines under ${m.name} will be moved to the first remaining category.`,
+        () => {
+          data.members = data.members.filter(x => x.id !== id);
+          const fallbackId = data.members[0].id;
+          data.medicines.forEach(med => {
+            if (med.memberId === id) med.memberId = fallbackId;
+          });
+          if (activeMember === id) activeMember = 'all';
+          saveData();
+          renderAll();
+          renderSettingsBody();
+          showToast('Category Removed', m.name, 'error');
+        },
+        'Remove'
+      );
+    }
+
+    function updateDefaultDiscount(val) {
+      const num = Math.min(90, Math.max(0, Number(val) || 0));
+      data.defaultDiscount = num;
+      saveData();
+      renderAll();
+      showToast('Discount Updated', `Default discount set to ${num}%`, 'success');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MedTrack_Backup_${todayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Backup Downloaded', 'JSON file saved safely', 'success');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('File Too Large', 'Backup file must be under 5 MB', 'warning');
+        e.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => {
+        showToast('Read Error', 'Could not read backup file', 'error');
+      };
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed.members) || !Array.isArray(parsed.medicines)) {
+            throw new Error('Invalid format');
+          }
+          data = sanitizeAppData(parsed);
+          activeMember = 'all';
+          saveData();
+          applyTheme();
+          renderAll();
+          renderSettingsBody();
+          showToast('Backup Restored', `${data.medicines.length} medicines loaded`, 'success');
+        } catch (err) {
+          showToast('Invalid File', 'Please select a valid MedTrack JSON backup', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    /* =========================================================================
+       11. KEYBOARD SHORTCUTS, GLOBAL ERROR GUARD & INITIAL BOOT
+    ========================================================================= */
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const order = ['confirmModal', 'medFormModal', 'reviewModal', 'analyticsModal', 'settingsModal'];
+        for (const id of order) {
+          const el = document.getElementById(id);
+          if (el && !el.classList.contains('hidden')) {
+            closeModal(id);
+            break;
+          }
+        }
+      }
+    });
+
+    window.addEventListener('error', () => {
+      showToast('Unexpected Issue', 'Your saved data is safe', 'warning');
+    });
+
+    window.addEventListener('unhandledrejection', () => {
+      showToast('Action Interrupted', 'Please try again', 'warning');
+    });
+
+    window.addEventListener('pagehide', flushSaveDataNow);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushSaveDataNow();
+    });
+
+    // Safe Boot
+    try {
+      applyAppLogoIcons();
+      renderAll();
+    } catch (bootErr) {
+      console.error('MedTrack boot error:', bootErr);
+    }
+  </script>
+</body>
+</html>
